@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.2';
+var APP_VERSION = '1.3.3';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -635,6 +635,11 @@ html += '<div class="card progress-card">' +
 : '<div class="next"><span>مفيش جرعات جاية النهاردة.</span><span class="muted small">بكرة هتلاقي الجدول الجديد هنا.</span></div>') +
 '</div></div>';
 
+html += '<div class="card ics-card">' +
+'<div class="ics-copy"><strong>عايز المنبه يرن والتطبيق مقفول؟</strong>' +
+'<span>أضف جرعاتك لتقويم الموبايل مرة واحدة — التقويم هو اللي هيرن في الميعاد، من غير إنترنت ومن غير ما التطبيق يكون مفتوح.</span></div>' +
+'<button type="button" class="btn btn-primary btn-sm" data-action="ics-all">' + ICONS.calendarEmpty + ' أضف للتقويم</button>' +
+'</div>';
 html += '<ol class="timeline">';
 doses.forEach(function (d, i) {
 var st = doseStatus(d, now);
@@ -798,6 +803,7 @@ return '<article class="card med-card' + (med.active ? '' : ' is-paused') + '" s
 '<button type="button" class="icon-btn" data-med-edit="' + med.id + '" aria-label="تعديل ' + escapeHtml(med.name) + '" title="تعديل">' + ICONS.edit + '</button>' +
 '<button type="button" class="icon-btn" data-med-pause="' + med.id + '" aria-label="' + (med.active ? 'إيقاف' : 'تشغيل') + ' ' + escapeHtml(med.name) + '" title="' + (med.active ? 'إيقاف مؤقت' : 'تشغيل') + '">' + (med.active ? ICONS.pause : ICONS.play) + '</button>' +
 '<button type="button" class="icon-btn" data-med-refill="' + med.id + '" aria-label="تعبئة مخزون ' + escapeHtml(med.name) + '" title="تعبئة">' + ICONS.refill + '</button>' +
+'<button type="button" class="icon-btn" data-med-ics="' + med.id + '" aria-label="أضف ' + escapeHtml(med.name) + ' لتقويم الموبايل" title="تقويم الموبايل">' + ICONS.clock + '</button>' +
 '<button type="button" class="icon-btn danger" data-med-delete="' + med.id + '" aria-label="حذف ' + escapeHtml(med.name) + '" title="حذف">' + ICONS.trash + '</button>' +
 '</span></div></article>';
 }
@@ -1552,6 +1558,75 @@ a.remove();
 setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
 }
 
+
+/* ---------------- تقويم الموبايل (.ics) ---------------- */
+function icsEscape(s) {
+return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+function icsStamp(d) {
+return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + pad2(d.getMinutes()) + '00';
+}
+function icsForMeds(meds) {
+var now = new Date();
+var tz = 'Africa/Cairo';
+try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
+var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dawaei//Medicine Reminder//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+'X-WR-CALNAME:' + icsEscape('دوائي — تذكير الأدوية'), 'X-WR-TIMEZONE:' + tz];
+var stamp = icsStamp(now);
+(meds || []).forEach(function (m) {
+if (!m || m.active === false) return;
+if (m.scheduleType === 'prn') return;
+var start = parseDateKey(m.startDate || todayKey());
+(m.times || []).forEach(function (t, ti) {
+var p = String(t).split(':').map(Number);
+var dt = new Date(start.getFullYear(), start.getMonth(), start.getDate(), p[0] || 8, p[1] || 0, 0, 0);
+var rule = 'FREQ=DAILY';
+if (m.scheduleType === 'weekdays' && m.weekdays && m.weekdays.length) {
+var map = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+rule = 'FREQ=WEEKLY;BYDAY=' + m.weekdays.map(function (d) { return map[d]; }).join(',');
+var guard = 0;
+while (m.weekdays.indexOf(dt.getDay()) < 0 && guard++ < 8) dt.setDate(dt.getDate() + 1);
+} else if (m.scheduleType === 'alternate') {
+rule = 'FREQ=DAILY;INTERVAL=2';
+}
+if (m.endDate) rule += ';UNTIL=' + String(m.endDate).replace(/-/g, '') + 'T235900';
+var doseTxt = (m.doseAmount ? m.doseAmount + ' ' + m.doseUnit : '');
+var desc = (doseTxt ? doseTxt + ' — ' : '') + 'تذكير جرعة من تطبيق دوائي' + (m.notes ? '\n' + m.notes : '');
+L.push('BEGIN:VEVENT',
+'UID:dawaei-' + m.id + '-' + ti + '@dawaei.local',
+'DTSTAMP:' + stamp,
+'DTSTART:' + icsStamp(dt),
+'RRULE:' + rule,
+'SUMMARY:' + icsEscape('دوا: ' + m.name),
+'DESCRIPTION:' + icsEscape(desc),
+'CATEGORIES:' + icsEscape('صحة'),
+'TRANSP:TRANSPARENT',
+'BEGIN:VALARM',
+'TRIGGER:-PT0M',
+'ACTION:DISPLAY',
+'DESCRIPTION:' + icsEscape('وقت دوا ' + m.name),
+'END:VALARM',
+'END:VEVENT');
+});
+});
+L.push('END:VCALENDAR');
+return L.join('\r\n') + '\r\n';
+}
+function downloadIcs(meds, name) {
+var list = (meds || []).filter(function (m) { return m && m.active !== false && m.scheduleType !== 'prn'; });
+if (!list.length) {
+toast('مفيش أدوية مجدولة تتحط في التقويم. الأدوية "عند اللزوم" مش بتتحط.', { type: 'danger', duration: 6000 });
+return;
+}
+var ics = icsForMeds(list);
+if (ics.indexOf('BEGIN:VEVENT') < 0) {
+toast('مفيش مواعيد جرعات تتحط في التقويم.', { type: 'danger' });
+return;
+}
+downloadBlob(ics, 'text/calendar;charset=utf-8', name || ('dawaei-' + todayKey() + '.ics'));
+toast('ملف التقويم اتحمّل. افتحه واختار "إضافة للتقويم" — والمنبه هيرن من تقويم الموبايل حتى لو التطبيق مقفول.', { type: 'success', duration: 9000 });
+}
+
 function exportCsv() {
 var statusAr = { taken: 'اتاخدت', missed: 'فاتت', pending: 'منتظرة' };
 var rows = [['التاريخ', 'الوقت', 'الدوا', 'الجرعة', 'الحالة']];
@@ -1727,7 +1802,7 @@ checkDoseNotifications();
 
 /* ---------------- events ---------------- */
 function handleClick(e) {
-var target = e.target.closest ? e.target.closest('[data-action],[data-tab],[data-tab-link],[data-med-edit],[data-med-delete],[data-med-pause],[data-med-refill],[data-dose-taken],[data-dose-missed],[data-dose-edit],[data-dose-snooze],[data-copy-refill],[data-filter],[data-clear-filters],[data-days],[data-speak],[data-prn-take]') : null;
+var target = e.target.closest ? e.target.closest('[data-action],[data-tab],[data-tab-link],[data-med-edit],[data-med-delete],[data-med-pause] ,[data-med-refill],[data-med-ics],[data-dose-taken],[data-dose-missed],[data-dose-edit],[data-dose-snooze],[data-copy-refill],[data-filter],[data-clear-filters],[data-days],[data-speak],[data-prn-take]') : null;
 if (!target) return;
 
 var action = target.getAttribute('data-action');
@@ -1739,6 +1814,7 @@ else if (action === 'export') exportData();
 else if (action === 'import') { var f = $('#importFile'); if (f) f.click(); }
 else if (action === 'delete-all') deleteAll();
 else if (action === 'export-csv') exportCsv();
+else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
 else if (action === 'transfer') openTransfer();
 else if (action === 'share-backup') shareBackup();
 else if (action === 'print') printSchedule();
@@ -1774,6 +1850,7 @@ return;
 if (target.hasAttribute('data-tab')) { showTab(target.getAttribute('data-tab')); return; }
 if (target.hasAttribute('data-tab-link')) { showTab(target.getAttribute('data-tab-link')); return; }
 if (target.hasAttribute('data-med-edit')) { openMedicineForm(target.getAttribute('data-med-edit')); return; }
+if (target.hasAttribute('data-med-ics')) { var _m = getMed(target.getAttribute('data-med-ics')); if (_m) downloadIcs([_m], 'dawaei-' + _m.id + '.ics'); return; }
 if (target.hasAttribute('data-med-delete')) { deleteMedicine(target.getAttribute('data-med-delete')); return; }
 if (target.hasAttribute('data-med-refill')) { openRefill(target.getAttribute('data-med-refill')); return; }
 if (target.hasAttribute('data-med-pause')) {
