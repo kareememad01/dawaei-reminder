@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دوائي — تذكير الأدوية</title>
+<meta name="description" content="تطبيق تذكير الأدوية: جدول الجرعات، تنبيهات في وقت الدوا، سجل الالتزام، وكل بياناتك على جهازك فقط.">
+<meta name="theme-color" content="#0B6B4F">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+
+  <header class="app-header" id="appHeader">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M8 8V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>دوائي</strong>
+        <small>تذكير الأدوية</small>
+      </span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="icon-btn" id="themeToggle" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="notif-banner" id="notifBanner" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="M3 3l18 18"/></svg>
+    <p>الإشعارات مقفولة من المتصفح، فهتنبهك من جوه التطبيق بس. فعّلها من إعدادات المتصفح ← إشعارات ← السماح.</p>
+    <button type="button" class="btn btn-ghost btn-sm" id="notifBannerBtn">جرّب تاني</button>
+  </div>
+
+  <main class="app-main" id="appMain" tabindex="-1">
+
+    <!-- ============ TODAY ============ -->
+    <section class="view is-active" id="view-today" aria-labelledby="todayHeading">
+      <div class="view-head">
+        <div>
+          <h1 id="todayHeading">النهاردة</h1>
+          <p class="muted" id="todayDate">—</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-action="add-medicine">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          دوا جديد
+        </button>
+      </div>
+
+      <div class="skeleton-block" data-skeleton="today">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-line"></div>
+        <div class="skeleton skeleton-line short"></div>
+      </div>
+
+      <div id="todayBody" hidden></div>
+    </section>
+
+    <!-- ============ MEDICINES ============ -->
+    <section class="view" id="view-meds" aria-labelledby="medsHeading" hidden>
+      <div class="view-head">
+        <div>
+          <h1 id="medsHeading">أدويتي</h1>
+          <p class="muted" id="medsCount">—</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-action="add-medicine">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          إضافة
+        </button>
+      </div>
+
+      <div class="skeleton-block" data-skeleton="meds">
+        <div class="skeleton skeleton-line"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+
+      <div id="medsBody" hidden></div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="view" id="view-history" aria-labelledby="historyHeading" hidden>
+      <div class="view-head">
+        <div>
+          <h1 id="historyHeading">السجل والالتزام</h1>
+          <p class="muted">متابعة الجرعات اللي فاتت</p>
+        </div>
+      </div>
+
+      <div class="skeleton-block" data-skeleton="history">
+        <div class="skeleton skeleton-card"></div>
+      </div>
+
+      <div id="historyBody" hidden></div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view" id="view-settings" aria-labelledby="settingsHeading" hidden>
+      <div class="view-head">
+        <div>
+          <h1 id="settingsHeading">الإعدادات</h1>
+          <p class="muted">النسخ الاحتياطي والتفضيلات</p>
+        </div>
+      </div>
+
+      <div class="skeleton-block" data-skeleton="settings">
+        <div class="skeleton skeleton-card"></div>
+      </div>
+
+      <div id="settingsBody" hidden></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" aria-label="التنقل الرئيسي">
+    <button type="button" class="tab is-active" data-tab="today" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18"/><path d="M8.5 14.5l2 2 4-4"/></svg>
+      <span>النهاردة</span>
+    </button>
+    <button type="button" class="tab" data-tab="meds">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M8 8V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+      <span>أدويتي</span>
+    </button>
+    <button type="button" class="tab" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+      <span>السجل</span>
+    </button>
+    <button type="button" class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- ============ ONBOARDING ============ -->
+<div class="onboarding" id="onboarding" hidden>
+  <div class="onboarding-inner">
+    <div class="onboarding-slides" id="onboardingSlides">
+      <article class="onboarding-slide is-active" data-slide="0">
+        <div class="onboarding-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="46" opacity=".25"/><rect x="30" y="46" width="60" height="42" rx="9"/><path d="M45 46v-9a8 8 0 0 1 8-8h14a8 8 0 0 1 8 8v9"/><path d="M60 58v18M51 67h18"/></svg>
+        </div>
+        <h2>دواك في ميعاده</h2>
+        <p>سجّل أدويتك ومواعيدها، والتطبيق هيقولك كل جرعة إمتى، ويحسبلك الالتزام يوم بيوم.</p>
+      </article>
+      <article class="onboarding-slide" data-slide="1">
+        <div class="onboarding-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="46" opacity=".25"/><path d="M60 34l20 8v16c0 16-9 26-20 30-11-4-20-14-20-30V42z"/><path d="M51 61l7 7 13-14"/></svg>
+        </div>
+        <h2>بياناتك على جهازك</h2>
+        <p>مفيش حساب ولا سيرفر ولا إنترنت. كل حاجة بتتخزن على الموبايل بتاعك، وتقدر تعمل نسخة احتياطية في أي وقت.</p>
+      </article>
+      <article class="onboarding-slide" data-slide="2">
+        <div class="onboarding-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="46" opacity=".25"/><path d="M60 40a13 13 0 0 1 13 13c0 14-6 17-6 17H53s-6-3-6-17a13 13 0 0 1 13-13z"/><path d="M53 76h14M56 82h8"/><path d="M88 34c4 3 6 8 6 13M32 34c-4 3-6 8-6 13" opacity=".6"/></svg>
+        </div>
+        <h2>تنبيه وقت الدوا</h2>
+        <p>اسمح بالإشعارات عشان يوصلك تنبيه باسم الدوا والجرعة في ميعادها بالظبط. تقدر تقفلها من الإعدادات.</p>
+        <button type="button" class="btn btn-gold" id="onboardingNotifBtn">فعّل الإشعارات</button>
+        <p class="muted small" id="onboardingNotifState"></p>
+      </article>
+    </div>
+    <div class="onboarding-foot">
+      <div class="dots" id="onboardingDots" aria-hidden="true">
+        <span class="dot is-active"></span><span class="dot"></span><span class="dot"></span>
+      </div>
+      <div class="onboarding-actions">
+        <button type="button" class="btn btn-ghost" id="onboardingSkip">تخطي</button>
+        <button type="button" class="btn btn-primary" id="onboardingNext">التالي</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalRoot" hidden></div>
+<div id="toastRoot" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<noscript>
+  <div class="noscript">التطبيق محتاج JavaScript شغّال في المتصفح عشان يشتغل.</div>
+</noscript>
+
+<script src="./app.js"></script>
+</body>
+</html>
