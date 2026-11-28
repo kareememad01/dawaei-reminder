@@ -1,0 +1,32 @@
+{
+  "name": "دوائي — تذكير الأدوية",
+  "short_name": "دوائي",
+  "description": "تذكير الأدوية: جدول الجرعات، تنبيهات في وقت الدوا، ومتابعة الالتزام. بياناتك على جهازك فقط.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F5EF",
+  "theme_color": "#0B6B4F",
+  "categories": [
+    "health",
+    "medical",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
