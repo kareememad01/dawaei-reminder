@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0B6B4F">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -166,6 +166,7 @@
         <p>اسمح بالإشعارات عشان يوصلك تنبيه باسم الدوا والجرعة في ميعادها بالظبط. تقدر تقفلها من الإعدادات.</p>
         <button type="button" class="btn btn-gold" id="onboardingNotifBtn">فعّل الإشعارات</button>
         <p class="muted small" id="onboardingNotifState"></p>
+        <p class="onboarding-credit">فكرة وإشراف: كريم عماد</p>
       </article>
     </div>
     <div class="onboarding-foot">
@@ -187,6 +188,8 @@
   <div class="noscript">التطبيق محتاج JavaScript شغّال في المتصفح عشان يشتغل.</div>
 </noscript>
 
+<script src="./icons.js"></script>
+<script src="./app-extra.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
