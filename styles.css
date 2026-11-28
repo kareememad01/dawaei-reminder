@@ -434,8 +434,8 @@ a { color: var(--emerald); }
 .badge-gold { background: var(--gold-tint); color: color-mix(in srgb, var(--gold) 70%, var(--text)); }
 .badge-muted { background: var(--line); color: var(--muted); }
 
-.dose-actions { display: flex; gap: 8px; }
-.dose-actions .btn { flex: 1; min-height: 42px; font-size: .86rem; border-radius: 12px; }
+.dose-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dose-actions .btn { flex: 1 1 auto; min-width: 0; min-height: 42px; font-size: .86rem; border-radius: 12px; padding-inline: 8px; }
 .dose-done {
   display: flex; align-items: center; gap: 8px;
   font-size: .85rem; color: var(--muted);
@@ -1001,7 +1001,7 @@ html[data-font="xlarge"] { font-size: 20px; }
 }
 .note-line svg { width: 13px; height: 13px; flex: none; }
 
-.dose-actions .btn-snooze { flex: 0 0 auto; padding: 0 12px; font-size: .8rem; }
+.dose-actions .btn-snooze { flex: 0 0 auto; padding: 0 10px; font-size: .78rem; white-space: nowrap; }
 
 .snooze-badge { font-size: .72rem; color: var(--warning); display: inline-flex; align-items: center; gap: 4px; }
 .snooze-badge svg { width: 13px; height: 13px; }
@@ -1237,3 +1237,17 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
   font-weight: 700;
   box-shadow: 0 4px 14px rgba(18,140,126,.28);
 }
+
+/* ---- بطاقة تقويم الموبايل ---- */
+.ics-card {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--emerald) 22%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--emerald) 9%, var(--surface, #fff)), var(--surface, #fff));
+}
+.ics-copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 170px; min-width: 0; }
+.ics-copy strong { font-size: .94rem; }
+.ics-copy span { font-size: .78rem; color: var(--muted); line-height: 1.55; }
+.ics-card .btn { flex: 0 0 auto; white-space: nowrap; max-width: 100%; }
+@media (max-width: 360px) { .ics-card .btn { width: 100%; } }
