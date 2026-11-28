@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.0';
+var APP_VERSION = '1.3.2';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -134,6 +134,7 @@ anchorDate: /^\d{4}-\d{2}-\d{2}$/.test(m.anchorDate || '') ? m.anchorDate : null
 expiryDate: /^\d{4}-\d{2}-\d{2}$/.test(m.expiryDate || '') ? m.expiryDate : null,
 photoId: typeof m.photoId === 'string' && m.photoId ? m.photoId : null,
 foodRel: ['before', 'after', 'with', 'empty'].indexOf(m.foodRel) >= 0 ? m.foodRel : '',
+toneId: ['chime', 'bell', 'alarm', 'marimba', 'pulse', 'custom'].indexOf(m.toneId) >= 0 ? m.toneId : '',
 createdAt: m.createdAt || new Date().toISOString(),
 active: m.active !== false,
 demo: !!m.demo
@@ -1009,11 +1010,11 @@ toast('مخزون ' + med.name + ' قرب يخلص (' + med.stockQty + ' فاض�
 
 var TONE_IDS = ['chime', 'bell', 'alarm', 'marimba', 'pulse', 'custom'];
 var TONES = [
-  { id: 'chime', name: 'جرس هادئ', desc: 'نغمة ناعمة من درجتين' },
-  { id: 'bell', name: 'رنين', desc: 'رنة واضحة بتفضل في الودان' },
-  { id: 'alarm', name: 'تنبيه قوي', desc: 'بيبات حادة تنبّهك في أي مكان' },
-  { id: 'marimba', name: 'نغمة خشبية', desc: 'أربع نغمات صاعدة لطيفة' },
-  { id: 'pulse', name: 'نبض', desc: 'نبضتين غميقين' }
+  { id: 'chime', name: 'جرس هادئ', desc: 'نغمة ناعمة من درجتين', icon: 'toneChime' },
+  { id: 'bell', name: 'رنين', desc: 'رنة واضحة بتفضل في الودان', icon: 'bell' },
+  { id: 'alarm', name: 'تنبيه قوي', desc: 'بيبات حادة تنبّهك في أي مكان', icon: 'toneAlarm' },
+  { id: 'marimba', name: 'نغمة خشبية', desc: 'أربع نغمات صاعدة لطيفة', icon: 'toneWood' },
+  { id: 'pulse', name: 'نبض', desc: 'نبضتين غميقين', icon: 'tonePulse' }
 ];
 
 var EX = window.DAWExtra({
@@ -1051,7 +1052,7 @@ var SET = window.DAWSettings({
   scheduleLabel: scheduleLabel, statusBadge: statusBadge, todayKey: todayKey
 });
 var FORM = window.DAWForm({
-  $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS,
+  $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS, TONES: TONES,
   askNotifications: function (a) { return askNotifications(a); }, closeModal: function () { return closeModal(); },
   compressImage: function (f, a, b) { return EX.compressImage(f, a, b); },
   escapeHtml: escapeHtml, getMed: function (id) { return getMed(id); },
@@ -1204,7 +1205,7 @@ lang: 'ar',
 renotify: true,
 data: { url: './', key: dose.key || 'test' }
 };
-playAlertTone({ repeats: 2 });
+playAlertTone({ repeats: 2, toneId: med.toneId || '' });
 if (state.settings.speak && !opts.test) speakDose(dose);
 showSystemNotification(title, options);
 toast('وقت دوا ' + name, {
