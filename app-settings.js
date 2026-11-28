@@ -244,7 +244,11 @@ html += '<div class="settings-group"><h2>عن التطبيق</h2><div class="car
 '<div class="about"><strong>دوائي</strong> — نسخة ' + S.APP_VERSION + '<br>' +
 'تطبيق تذكير أدوية بسيط: جدول جرعات، تنبيهات، متابعة التزام، ونسخة احتياطية. كل البيانات محفوظة على جهازك في متصفحك بس، ومفيش حسابات ولا سيرفرات ولا تتبع.</div>' +
 '<div class="credit">فكرة وإشراف: كريم عماد</div>' +
-'<a class="btn btn-ghost btn-block" style="margin-top:10px" href="https://wa.me/' + S.SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، عندي سؤال/مشكلة في تطبيق دوائي') + '" target="_blank" rel="noopener">' + S.ICONS.whatsapp + ' للدعم والمشاكل: تواصل واتساب</a>' +
+'<a class="btn btn-whatsapp btn-block" style="margin-top:10px" href="https://wa.me/' + S.SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، عندي سؤال/مشكلة في تطبيق دوائي') + '" target="_blank" rel="noopener">' + S.ICONS.whatsapp + ' للدعم والمشاكل: تواصل واتساب</a>' +
+'<div class="support-num" style="margin-top:10px">' +
+'<span>أو كلّمني على الرقم:</span>' +
+'<a href="tel:+' + S.SUPPORT_WA + '" dir="ltr">01129847667</a>' +
+'</div>' +
 '<div class="disclaimer"><b>تنبيه طبي:</b> هذا التطبيق للتذكير فقط ولا يغني عن استشارة الطبيب أو الصيدلي.</div>' +
 '<p class="field-hint" style="margin-top:10px">الإشعارات بتشتغل والتطبيق مفتوح في المتصفح (أو في الخلفية). لو قفلته خالص، مش هيجيلك تنبيه لحد ما تفتحه تاني.</p>' +
 '</div></div>';
