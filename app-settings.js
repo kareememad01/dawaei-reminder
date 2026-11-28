@@ -113,13 +113,7 @@ return '<div class="chart" role="img" aria-label="رسم بياني للجرعا
 }
 
 var TONE_IDS = ['chime', 'bell', 'alarm', 'marimba', 'pulse', 'custom'];
-var TONES = [
-{ id: 'chime', name: 'جرس هادئ', desc: 'نغمة ناعمة من درجتين' },
-{ id: 'bell', name: 'رنين', desc: 'رنة واضحة بتفضل في الودان' },
-{ id: 'alarm', name: 'تنبيه قوي', desc: 'بيبات حادة تنبّهك في أي مكان' },
-{ id: 'marimba', name: 'نغمة خشبية', desc: 'أربع نغمات صاعدة لطيفة' },
-{ id: 'pulse', name: 'نبض', desc: 'نبضتين غميقين' }
-];
+var TONES = S.TONES;
 /* ---------------- notifications helpers ---------------- */
 var NOTIF_STORE = 'med_reminder_notified';
 var CATCHUP_MS = 45 * 60 * 1000;
@@ -168,7 +162,7 @@ var toneGroup = '<div class="settings-group is-priority"><h2>نغمة التنب
 TONES.map(function (t) {
 var on = toneId === t.id;
 return '<button type="button" class="tone-opt' + (on ? ' is-active' : '') + '" role="radio" aria-checked="' + on + '" data-tone="' + t.id + '">' +
-'<span class="tone-ic">' + S.ICONS.sound + '</span>' +
+'<span class="tone-ic">' + (S.ICONS[t.icon] || S.ICONS.sound) + '</span>' +
 '<span class="tone-txt"><strong>' + S.escapeHtml(t.name) + '</strong><small>' + S.escapeHtml(t.desc) + '</small></span>' +
 '<span class="tone-check">' + (on ? S.ICONS.check : '') + '</span></button>';
 }).join('') +
