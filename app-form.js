@@ -82,6 +82,13 @@ return '<option value="' + o[0] + '"' + ((m.foodRel || '') === o[0] ? ' selected
 '<div class="field"><label for="f-expiry">تاريخ الصلاحية (اختياري)</label>' +
 '<input class="input" id="f-expiry" name="expiryDate" type="date" value="' + S.escapeHtml(m.expiryDate || '') + '"></div></div>' +
 
+'<div class="field"><label for="f-tone">نغمة التنبيه للدوا ده</label>' +
+'<select class="select" id="f-tone" name="toneId">' +
+[['', 'زي الإعدادات (الافتراضية)']].concat(S.TONES.map(function (t) { return [t.id, t.name]; })).concat([['custom', 'الملف الصوتي بتاعي']]).map(function (o) {
+return '<option value="' + o[0] + '"' + ((m.toneId || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+}).join('') + '</select>' +
+'<span class="field-hint">ينفع تغيّر نغمة دوا معيّن لوحده، والباقي يفضل على نغمة الإعدادات.</span></div>' +
+
 '<div class="field"><span class="lbl">صورة علبة الدوا (اختياري)</span>' +
 '<div class="photo-row">' +
 '<div class="photo-preview" id="f-photo-preview" data-photo-id="' + S.escapeHtml(m.photoId || '') + '"></div>' +
@@ -241,6 +248,7 @@ scheduleType: chosenSchedule,
 weekdays: chosenSchedule === 'weekdays' ? weekdaysSel.slice() : [],
 anchorDate: chosenSchedule === 'alternate' ? start : null,
 foodRel: form.foodRel ? form.foodRel.value : '',
+toneId: form.toneId ? (form.toneId.value || '') : '',
 expiryDate: form.expiryDate ? (form.expiryDate.value || null) : null,
 photoId: pendingPhotoId
 };
