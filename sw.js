@@ -1,10 +1,19 @@
-/* دوائي — service worker: offline app shell */
-var CACHE_NAME = 'dawaei-v1.0.1';
+/* دوائي — service worker: offline app shell (v1.3.0) */
+var CACHE_NAME = 'dawaei-v1.3.0';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './icons.js',
+  './app-extra.js',
+  './app-settings.js',
   './app.js',
+  './drugs-1.js',
+  './drugs-2.js',
+  './drugs-3.js',
+  './drugs-4.js',
+  './drugs-5.js',
+  './drugs-6.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-maskable.svg'
@@ -31,47 +40,52 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
-  var url;
-  try { url = new URL(req.url); } catch (e) { return; }
+  var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // navigation: network first, fall back to cached shell (offline)
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then(function (res) {
-          var copy = res.clone();
-          caches.open(CACHE_NAME).then(function (c) { c.put('./index.html', copy); });
-          return res;
-        })
-        .catch(function () {
-          return caches.match('./index.html').then(function (r) { return r || caches.match('./'); });
-        })
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE_NAME).then(function (c) { c.put('./index.html', copy); });
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (r) { return r || caches.match('./'); });
+      })
     );
     return;
   }
 
+  // assets: cache first, then network (and cache what we fetched)
   event.respondWith(
-    caches.match(req).then(function (cached) {
-      if (cached) return cached;
+    caches.match(req).then(function (hit) {
+      if (hit) return hit;
       return fetch(req).then(function (res) {
-        if (res && res.ok && res.type === 'basic') {
+        if (res && res.status === 200 && res.type === 'basic') {
           var copy = res.clone();
           caches.open(CACHE_NAME).then(function (c) { c.put(req, copy); });
         }
         return res;
-      });
+      }).catch(function () { return hit; });
     })
   );
 });
 
-self.addEventListener('notificationclick', function (event) {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-      for (var i = 0; i < list.length; i++) {
-        if ('focus' in list[i]) return list[i].focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow('./');
-    })
-  );
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// dose reminders while the app is closed: best effort only, needs periodic sync support
+self.addEventListener('periodicsync', function (event) {
+  if (event.tag === 'dose-check') {
+    event.waitUntil(self.registration.showNotification('دوائي', {
+      body: 'افتح التطبيق عشان تشوف جرعاتك النهاردة',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      dir: 'rtl',
+      lang: 'ar',
+      tag: 'dose-periodic'
+    }).catch(function () {}));
+  }
 });
