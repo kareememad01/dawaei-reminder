@@ -202,7 +202,7 @@ window.DAWExtra = function (S) {
     var vol = S.clamp(S.num(S.getState().settings.volume, 0.8), 0, 1);
     if (vol <= 0.001) return;
     var reps = Math.max(1, Math.min(3, opts.repeats || 1));
-    var id = S.getState().settings.toneId || 'chime';
+    var id = opts.toneId || S.getState().settings.toneId || 'chime';
     if (id === 'custom') {
       playCustomTone(vol).then(function (ok) {
         if (!ok && !opts.quiet) playBuiltInTone('chime', vol);
