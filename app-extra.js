@@ -243,6 +243,11 @@ window.DAWExtra = function (S) {
       });
   }
 
+  function resetCustomTone() {
+    customBlob = null;
+    if (customUrl) { try { URL.revokeObjectURL(customUrl); } catch (e) {} customUrl = null; }
+  }
+
   /* ---------------- drug name suggestions ---------------- */
   var drugReady = null;
   var drugIndex = { built: false, en: [], ar: [], enKey: [], arKey: [] };
@@ -264,9 +269,23 @@ window.DAWExtra = function (S) {
   }
   function isArabic(str) { return /[\u0621-\u064A]/.test(String(str)); }
 
+  function drugSource() {
+    if (window.DRUG_DB) return window.DRUG_DB;
+    var parts = window.DRUG_DB_PARTS;
+    if (!parts || !parts.length) return null;
+    var en = [], ar = [];
+    parts.forEach(function (p) {
+      if (p && p.en) en.push(p.en);
+      if (p && p.ar) ar.push(p.ar);
+    });
+    window.DRUG_DB = { en: en.join('\n'), ar: ar.join('\n') };
+    return window.DRUG_DB;
+  }
+
   function buildDrugIndex() {
-    if (drugIndex.built || !window.DRUG_DB) return;
-    var db = window.DRUG_DB;
+    if (drugIndex.built) return;
+    var db = drugSource();
+    if (!db) return;
     drugIndex.en = String(db.en || '').split('\n').filter(Boolean);
     drugIndex.ar = String(db.ar || '').split('\n').filter(Boolean);
     drugIndex.enKey = drugIndex.en.map(normLatin);
@@ -277,13 +296,19 @@ window.DAWExtra = function (S) {
   function loadDrugDB() {
     if (drugReady) return drugReady;
     drugReady = new Promise(function (resolve) {
-      if (window.DRUG_DB) { buildDrugIndex(); resolve(true); return; }
-      var sc = document.createElement('script');
-      sc.src = './drugs.js';
-      sc.async = true;
-      sc.onload = function () { try { buildDrugIndex(); } catch (e) {} resolve(!!window.DRUG_DB); };
-      sc.onerror = function () { resolve(false); };
-      document.head.appendChild(sc);
+      if (drugSource()) { buildDrugIndex(); resolve(true); return; }
+      var files = ['./drugs-1.js', './drugs-2.js', './drugs-3.js', './drugs-4.js', './drugs-5.js', './drugs-6.js'];
+      var i = 0;
+      function next() {
+        if (i >= files.length) { try { buildDrugIndex(); } catch (e) {} resolve(!!window.DRUG_DB); return; }
+        var sc = document.createElement('script');
+        sc.src = files[i++];
+        sc.async = true;
+        sc.onload = next;
+        sc.onerror = next;
+        document.head.appendChild(sc);
+      }
+      next();
     });
     return drugReady;
   }
@@ -493,7 +518,7 @@ window.DAWExtra = function (S) {
     var meds = S.getState().medicines.filter(function (m) { return m.active; });
     if (!meds.length) { S.toast('مفيش أدوية ننطقها'); return; }
     var lines = meds.slice(0, 8).map(function (m) {
-      return m.name + '، ' + (m.doseAmount ? m.doseAmount + ' ' + m.doseUnit + '، ' : '') + S.scheduleLabel(m) + (m.times.length ? ' الساعة ' + m.times.map(fmtTime).join(' و ') : '');
+      return m.name + '، ' + (m.doseAmount ? m.doseAmount + ' ' + m.doseUnit + '، ' : '') + S.scheduleLabel(m) + (m.times.length ? ' الساعة ' + m.times.map(function(t){return S.fmtTime(t);}).join(' و ') : '');
     });
     speakText('أدويتك الحالية. ' + lines.join('. '));
   }
@@ -502,6 +527,7 @@ window.DAWExtra = function (S) {
   return {
     playAlertTone: playAlertTone,
     saveCustomTone: saveCustomTone,
+    resetCustomTone: resetCustomTone,
     setupDrugAutocomplete: setupDrugAutocomplete,
     hydratePhotos: hydratePhotos,
     compressImage: compressImage,
