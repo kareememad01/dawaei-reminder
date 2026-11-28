@@ -1,5 +1,5 @@
 /* دوائي — service worker: offline app shell (v1.3.0) */
-var CACHE_NAME = 'dawaei-v1.3.0';
+var CACHE_NAME = 'dawaei-v1.3.1';
 var ASSETS = [
   './',
   './index.html',
@@ -16,7 +16,11 @@ var ASSETS = [
   './drugs-6.js',
   './manifest.webmanifest',
   './icon.svg',
-  './icon-maskable.svg'
+  './icon-maskable.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', function (event) {
