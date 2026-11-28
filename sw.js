@@ -63,7 +63,7 @@ self.addEventListener('fetch', function (event) {
 
   // assets: cache first, then network (and cache what we fetched)
   event.respondWith(
-    caches.match(req).then(function (hit) {
+    caches.match(req).then(function (h0) { return h0 || caches.match(req, { ignoreSearch: true }); }).then(function (hit) {
       if (hit) return hit;
       return fetch(req).then(function (res) {
         if (res && res.status === 200 && res.type === 'basic') {
