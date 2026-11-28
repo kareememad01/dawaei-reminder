@@ -210,6 +210,8 @@ html += '<div class="settings-group"><h2>النسخ الاحتياطي</h2><div 
 '<button type="button" class="btn btn-ghost" data-action="import">' + S.ICONS.upload + ' استيراد نسخة احتياطية</button>' +
 '<input type="file" id="importFile" accept="application/json,.json" hidden>' +
 '<button type="button" class="btn btn-ghost" data-action="export-csv">' + S.ICONS.download + ' تصدير السجل (CSV) للدكتور</button>' +
+'<button type="button" class="btn btn-primary" data-action="ics-all" style="margin-top:8px">' + S.ICONS.clock + ' أضف كل الأدوية لتقويم الموبايل (.ics)</button>' +
+'<p class="field-hint">ده اللي بيخلي المنبه يرن والتطبيق مقفول: التقويم بيتولى التنبيه بنغمة الموبايل. لو عايز نغمة الدوا، حطها من إعدادات التنبيه في التقويم.</p>' +
 '<button type="button" class="btn btn-ghost" data-action="print">' + S.ICONS.upload + ' اطبع جدول الأدوية</button>' +
 '</div>' +
 '<p class="field-hint">الملف فيه كل الأدوية والسجل. احتفظ بيه في مكان آمن، وتقدر ترجّع بيه بياناتك على أي جهاز.</p>' +
