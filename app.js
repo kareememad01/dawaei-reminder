@@ -5,12 +5,13 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.2.0';
+var APP_VERSION = '1.3.0';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
 var MAX_DAYS = 400;
 var SUPPORT_WA = '201129847667';
+var CATCHUP_MS = 45 * 60 * 1000;
 
 var $ = function (sel, root) { return (root || document).querySelector(sel); };
 var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -101,7 +102,7 @@ return {
 schemaVersion: SCHEMA_VERSION,
 medicines: [],
 logs: [],
-settings: { theme: prefersDark ? 'dark' : 'light', sound: true, notifications: true, fontScale: 1, toneId: 'chime', volume: 0.8, customToneName: '', elderly: false, speak: false },
+settings: { theme: prefersDark ? 'dark' : 'light', sound: true, notifications: true, fontScale: 1, toneId: 'chime', volume: 1, customToneName: '', elderly: false, speak: false },
 onboardingDone: false,
 lastBackupAt: null,
 snoozes: {},
@@ -167,7 +168,7 @@ sound: s.sound !== false,
 notifications: s.notifications !== false,
 fontScale: [1, 1.12, 1.25].indexOf(Number(s.fontScale)) >= 0 ? Number(s.fontScale) : 1,
 toneId: TONE_IDS.indexOf(s.toneId) >= 0 ? s.toneId : 'chime',
-volume: isFinite(Number(s.volume)) ? clamp(Number(s.volume), 0, 1) : 0.8,
+volume: isFinite(Number(s.volume)) ? clamp(Number(s.volume), 0, 1) : 1,
 customToneName: typeof s.customToneName === 'string' ? s.customToneName.slice(0, 120) : '',
 elderly: s.elderly === true,
 speak: s.speak === true
@@ -1268,140 +1269,16 @@ toast('مخزون ' + med.name + ' قرب يخلص (' + med.stockQty + ' فاض�
 }
 }
 
-/* ---------------- HISTORY ---------------- */
-var historyUI = { days: 7 };
-
-function renderHistory() {
-var body = $('#historyBody');
-var now = new Date();
-var days = historyUI.days;
-var from = addDays(todayKey(), -(days - 1));
-var doses = dosesInRange(from, todayKey());
-var overall = adherenceFor(doses, now);
-var streak = computeStreak();
-
-var html = '';
-html += '<div class="seg" role="group" aria-label="مدة العرض">' +
-'<button type="button" data-days="7" class="' + (days === 7 ? 'is-active' : '') + '">آخر 7 أيام</button>' +
-'<button type="button" data-days="30" class="' + (days === 30 ? 'is-active' : '') + '">آخر 30 يوم</button>' +
-'</div>';
-
-if (!state.medicines.length) {
-body.innerHTML = html + emptyState('chartEmpty', 'مفيش بيانات لسه',
-'لما تبدأ تسجل جرعاتك، هتلاقي هنا نسبة الالتزام والرسم البياني والسجل الكامل.',
-'<button type="button" class="btn btn-primary" data-action="add-medicine">' + ICONS.plus + ' أضف دوا</button>');
-return;
-}
-
-html += '<div class="card"><div class="adherence-hero">' +
-'<div><div class="adherence-num ' + adherenceClass(overall.pct) + '">' + (overall.pct == null ? '—' : overall.pct + '%') + '</div>' +
-'<div class="adherence-label">الالتزام في آخر ' + days + ' يوم — ' + overall.taken + ' من ' + doseWord(overall.due) + ' مستحقة</div></div>' +
-'<span class="badge ' + (overall.pct == null ? 'badge-muted' : overall.pct >= 90 ? 'badge-taken' : overall.pct >= 70 ? 'badge-low' : 'badge-missed') + '">' +
-(overall.pct == null ? 'لسه' : overall.pct >= 90 ? 'ممتاز' : overall.pct >= 70 ? 'كويس' : 'محتاج متابعة') + '</span></div>' +
-chartHtml(days, now) +
-'<div class="chart-legend"><span><i class="legend-dot" style="background:var(--success)"></i> اتاخدت</span>' +
-'<span><i class="legend-dot" style="background:var(--danger)"></i> فاتت</span></div></div>';
-
-html += '<div class="card streak-card"><div class="streak-flame" aria-hidden="true">' + ICONS.flame + '</div>' +
-'<div><div class="streak-num">' + streak + ' يوم</div><div class="muted small">' +
-(streak ? 'متواصلين من غير جرعة فايتة' : 'ابدأ سلسلة النهاردة — خد جرعاتك كلها') + '</div></div></div>';
-
-html += '<div class="card"><div class="card-title"><h3>الالتزام لكل دوا</h3><span class="muted small">آخر ' + days + ' يوم</span></div>' +
-state.medicines.map(function (m) {
-var a = medAdherence(m, days, now);
-var cls = adherenceColorClass(a.pct);
-return '<div style="margin-bottom:14px"><div class="stock-top"><span>' + escapeHtml(m.name) + '</span><b>' + (a.pct == null ? '—' : a.pct + '%') + '</b></div>' +
-'<div class="mini-bar ' + cls + '" style="width:100%;height:8px"><i style="width:' + (a.pct || 0) + '%"></i></div>' +
-'<div class="muted tiny" style="margin-top:4px">' + a.taken + ' من ' + a.due + ' جرعة</div></div>';
-}).join('') + '</div>';
-
-var logDays = [];
-var k = todayKey();
-for (var i = 0; i < days; i++) {
-var entries = state.logs.filter(function (l) { return l.date === k; });
-if (entries.length) logDays.push({ date: k, entries: entries });
-k = addDays(k, -1);
-}
-
-html += '<div class="card"><div class="card-title"><h3>سجل الجرعات</h3>' +
-(logDays.length ? '<span class="muted small">' + state.logs.length + ' تسجيل</span>' : '') + '</div>';
-if (!logDays.length) {
-html += '<p class="muted small">لسه مفيش جرعات متسجلة في الفترة دي. سجل جرعاتك من تبويب النهاردة.</p>';
-} else {
-logDays.forEach(function (day) {
-html += '<div class="log-day"><h3>' + fmtFullDate(day.date) + '</h3>';
-day.entries.slice().sort(function (a, b) { return minutesOf(b.time) - minutesOf(a.time); }).forEach(function (l) {
-var med = getMed(l.medicineId);
-if (!med) return;
-var key = l.date + '|' + l.medicineId + '|' + l.time;
-html += '<div class="log-item"><span class="time">' + fmtTime(l.time) + '</span>' +
-'<span class="nm">' + escapeHtml(med.name) + '</span>' + statusBadge(l.status) +
-'<button type="button" class="btn btn-ghost" data-dose-edit="' + key + '">تصحيح</button></div>';
-});
-html += '</div>';
-});
-}
-html += '</div>';
-
-body.innerHTML = html + prnSectionHtml();
-hydratePhotos(body);
-animateAdherence();
-}
-
-function chartHtml(days, now) {
-var cols = [];
-var max = 1;
-var k = addDays(todayKey(), -(days - 1));
-for (var i = 0; i < days; i++) {
-var doses = dosesForDate(k).filter(function (d) { return doseDate(d.date, d.time) <= now; });
-var taken = 0, missed = 0;
-doses.forEach(function (d) {
-var st = doseStatus(d, now);
-if (st === 'taken') taken++;
-else if (st === 'missed' || st === 'overdue') missed++;
-});
-cols.push({ key: k, taken: taken, missed: missed, total: taken + missed });
-max = Math.max(max, taken + missed);
-k = addDays(k, 1);
-}
-var bars = cols.map(function (c, idx) {
-var h = c.total ? Math.round((c.total / max) * 100) : 0;
-var takenH = c.total ? Math.round((c.taken / c.total) * 100) : 0;
-var missedH = c.total ? 100 - takenH : 0;
-var label = days === 7 ? fmtShortDate(c.key) : (idx % 5 === 0 || idx === cols.length - 1 ? String(parseDateKey(c.key).getDate()) : '');
-return '<div class="chart-col" title="' + fmtFullDate(c.key) + ': ' + c.taken + ' اتاخدت، ' + c.missed + ' فاتت">' +
-'<div class="chart-bars' + (c.total ? '' : ' empty') + '" style="height:' + Math.max(h, 3) + '%">' +
-(c.total ? '<i class="b-missed" style="height:' + missedH + '%"></i><i class="b-taken" style="height:' + takenH + '%"></i>' : '') +
-'</div><span class="chart-day">' + label + '</span></div>';
-}).join('');
-return '<div class="chart" role="img" aria-label="رسم بياني للجرعات المتاخدة والفايتة في آخر ' + days + ' يوم">' + bars + '</div>';
-}
+/* ---------------- SETTINGS ---------------- */
 
 var TONE_IDS = ['chime', 'bell', 'alarm', 'marimba', 'pulse', 'custom'];
 var TONES = [
-{ id: 'chime', name: 'جرس هادئ', desc: 'نغمة ناعمة من درجتين' },
-{ id: 'bell', name: 'رنين', desc: 'رنة واضحة بتفضل في الودان' },
-{ id: 'alarm', name: 'تنبيه قوي', desc: 'بيبات حادة تنبّهك في أي مكان' },
-{ id: 'marimba', name: 'نغمة خشبية', desc: 'أربع نغمات صاعدة لطيفة' },
-{ id: 'pulse', name: 'نبض', desc: 'نبضتين غميقين' }
+  { id: 'chime', name: 'جرس هادئ', desc: 'نغمة ناعمة من درجتين' },
+  { id: 'bell', name: 'رنين', desc: 'رنة واضحة بتفضل في الودان' },
+  { id: 'alarm', name: 'تنبيه قوي', desc: 'بيبات حادة تنبّهك في أي مكان' },
+  { id: 'marimba', name: 'نغمة خشبية', desc: 'أربع نغمات صاعدة لطيفة' },
+  { id: 'pulse', name: 'نبض', desc: 'نبضتين غميقين' }
 ];
-/* ---------------- notifications helpers ---------------- */
-var NOTIF_STORE = 'med_reminder_notified';
-var CATCHUP_MS = 45 * 60 * 1000;
-
-function loadNotified() {
-try {
-var raw = JSON.parse(localStorage.getItem(NOTIF_STORE) || '{}') || {};
-var cutoff = Date.now() - 3 * 24 * 3600 * 1000;
-var out = {};
-Object.keys(raw).forEach(function (k) { if (Number(raw[k]) > cutoff) out[k] = raw[k]; });
-return out;
-} catch (e) { return {}; }
-}
-function saveNotified() {
-try { localStorage.setItem(NOTIF_STORE, JSON.stringify(notifiedKeys)); } catch (e) {}
-}
-
 
 var EX = window.DAWExtra({
 $: $, $$: $$, escapeHtml: escapeHtml, clamp: clamp, num: num, toast: toast, save: save,
@@ -1412,212 +1289,52 @@ getActiveTab: function () { return activeTab; },
 notificationsSupported: notificationsSupported,
 getMed: function (id) { return getMed(id); },
 fmtTime: fmtTime, pad2: pad2,
-scheduleLabel: function (m) { return scheduleLabel(m); }
+scheduleLabel: function (m) { return S.scheduleLabel(m); }
 });
-function playAlertTone(o) { return EX.playAlertTone(o); }
-function saveCustomTone(f) { return EX.saveCustomTone(f); }
-function setupDrugAutocomplete(r) { return EX.setupDrugAutocomplete(r); }
-function hydratePhotos(r) { return EX.hydratePhotos(r); }
-function compressImage(f, m, q) { return EX.compressImage(f, m, q); }
-function idbPutStore(st, k, v) { return EX.idbPutStore(st, k, v); }
-function idbGetStore(st, k) { return EX.idbGetStore(st, k); }
-function idbDel(k) { return EX.idbDel(k); }
-function applyElderly() { return EX.applyElderly(); }
-function speakText(t) { return EX.speakText(t); }
-function speakDose(d) { return EX.speakDose(d); }
-function speakSummary() { return EX.speakSummary(); }
-function speechSupported() { return EX.speechSupported(); }
-function loadVoices() { return EX.loadVoices(); }
-function unlockAudio() { return EX.unlockAudio(); }
 
-/* ---------------- SETTINGS ---------------- */
-function renderSettings() {
-var body = $('#settingsBody');
-var s = state.settings;
-var notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
-
-var html = '';
-html += '<div class="settings-group"><h2>التفضيلات</h2><div class="card">' +
-settingSwitch('set-theme', 'الوضع الليلي', 'خلفية داكنة مريحة للعين بالليل', s.theme === 'dark') +
-settingSwitch('set-sound', 'صوت التنبيه', 'نغمة قصيرة مع كل تنبيه جرعة', s.sound) +
-settingSwitch('set-elderly', 'وضع كبار السن', 'خط وأزرار أكبر لكل الشاشات', s.elderly) +
-settingSwitch('set-speak', 'نطق اسم الدوا والجرعة', speechSupported() ? 'بيقرأ التنبيه بصوت عربي عند ميعاد الجرعة' : 'المتصفح ده مش بيدعم النطق', s.speak) +
-settingSwitch('set-notif', 'إشعارات الجرعات', notifPerm === 'granted' ? 'مفعّلة — هيوصلك تنبيه في ميعاد كل جرعة' : notifPerm === 'denied' ? 'مقفولة من المتصفح — فعّلها من إعدادات الموقع' : 'محتاجة إذن من المتصفح', s.notifications) +
-'<div class="setting-row" style="border-bottom:0;padding-bottom:6px"><span class="txt"><strong>حجم الخط</strong><span>كبّر الكلام لو محتاج تقراه أوضح</span></span></div>' +
-'<div class="fontsize-seg" role="group" aria-label="حجم الخط">' +
-[['normal', 'عادي', 1], ['large', 'كبير', 1.12], ['xlarge', 'كبير جدًا', 1.25]].map(function (f) {
-return '<button type="button" data-font="' + f[0] + '" data-scale="' + f[2] + '" class="' + (Math.abs(Number(s.fontScale) - f[2]) < 0.01 ? 'is-active' : '') + '" aria-pressed="' + (Math.abs(Number(s.fontScale) - f[2]) < 0.01) + '">' + f[1] + '</button>';
-}).join('') + '</div>' +
-'</div></div>';
-
-var vol = Math.round(clamp(num(s.volume, 0.8), 0, 1) * 100);
-var toneId = s.toneId || 'chime';
-html += '<div class="settings-group"><h2>نغمة التنبيه</h2><div class="card">' +
-'<p class="muted small" style="margin-bottom:10px">اختار الصوت اللي ينبهك وظبط علوّه. النغمة بتشتغل والتطبيق مفتوح أو مثبت على الشاشة.</p>' +
-'<div class="tone-list" role="radiogroup" aria-label="نغمة التنبيه">' +
-TONES.map(function (t) {
-var on = toneId === t.id;
-return '<button type="button" class="tone-opt' + (on ? ' is-active' : '') + '" role="radio" aria-checked="' + on + '" data-tone="' + t.id + '">' +
-'<span class="tone-ic">' + ICONS.sound + '</span>' +
-'<span class="tone-txt"><strong>' + escapeHtml(t.name) + '</strong><small>' + escapeHtml(t.desc) + '</small></span>' +
-'<span class="tone-check">' + (on ? ICONS.check : '') + '</span></button>';
-}).join('') +
-'<button type="button" class="tone-opt' + (toneId === 'custom' ? ' is-active' : '') + '" role="radio" aria-checked="' + (toneId === 'custom') + '" data-tone="custom">' +
-'<span class="tone-ic">' + ICONS.upload + '</span>' +
-'<span class="tone-txt"><strong>ملف من الموبايل</strong><small>' + (s.customToneName ? escapeHtml(s.customToneName) : 'اختار أي ملف صوتي: MP3 / M4A / WAV') + '</small></span>' +
-'<span class="tone-check">' + (toneId === 'custom' ? ICONS.check : '') + '</span></button>' +
-'</div>' +
-'<input type="file" id="toneFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>' +
-'<div class="tone-actions">' +
-'<button type="button" class="btn btn-ghost btn-sm" data-action="pick-tone">' + ICONS.upload + ' ' + (s.customToneName ? 'غيّر الملف' : 'اختار ملف صوتي') + '</button>' +
-(s.customToneName ? '<button type="button" class="btn btn-danger-ghost btn-sm" data-action="remove-tone">' + ICONS.trash + ' امسح الملف</button>' : '') +
-'</div>' +
-'<div class="vol-row"><span class="vol-lbl">علو الصوت</span><span class="vol-val" id="volVal">' + vol + '%</span></div>' +
-'<input type="range" id="volRange" class="vol-range" min="0" max="100" step="5" value="' + vol + '" aria-label="علو صوت التنبيه">' +
-'<div class="tone-actions" style="margin-top:12px">' +
-'<button type="button" class="btn btn-primary btn-block" data-action="preview-tone">' + ICONS.sound + ' جرّب النغمة</button>' +
-'</div>' +
-'<div class="tone-actions" style="margin-top:8px">' +
-'<button type="button" class="btn btn-ghost btn-block" data-action="test-notif">' + ICONS.clock + ' جرّب تنبيه كامل دلوقتي</button>' +
-'</div>' +
-'<p class="field-hint">النغمة بتشتغل والتطبيق مفتوح (أو مثبت على الشاشة). صوت إشعار النظام نفسه بيتظبط من إعدادات الموبايل، مش من التطبيق. ولو نقلت بياناتك لموبايل جديد، هتختار ملفك الصوتي تاني لأنه محفوظ على الجهاز ده بس.</p>' +
-'</div></div>';
-
-var standalone = false;
-try { standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
-html += '<div class="settings-group"><h2>تثبيت التطبيق</h2><div class="card install-card">' +
-'<div style="flex:1;min-width:0"><strong style="display:block;font-size:.96rem">حطه على الشاشة الرئيسية</strong>' +
-'<span class="muted small">يفتح زي أي تطبيق، ويشتغل من غير إنترنت.</span></div>' +
-(standalone ? '<span class="badge badge-taken">مثبت</span>' :
-deferredPrompt ? '<button type="button" class="btn btn-primary btn-sm" data-action="install">ثبّت</button>' :
-'<span class="badge badge-muted">من قائمة المتصفح</span>') +
-'</div></div>';
-
-html += '<div class="settings-group"><h2>النقل لموبايل جديد</h2><div class="card">' +
-'<p class="muted small" style="margin-bottom:10px">غيّرت الموبايل؟ انقل كل حاجة — الأدوية والسجل والإعدادات — بضغطة واحدة.</p>' +
-'<button type="button" class="btn btn-primary btn-block" data-action="transfer">' + ICONS.shield + ' انقل بياناتي</button>' +
-'<p class="field-hint">بتفتح مشاركة الملف (واتساب/درايف) أو كود تنقله وتلصقه على الموبايل الجديد.</p></div></div>';
-
-html += '<div class="settings-group"><h2>النسخ الاحتياطي</h2><div class="card">' +
-'<div class="stack">' +
-'<button type="button" class="btn btn-soft" data-action="export">' + ICONS.download + ' تصدير البيانات (JSON)</button>' +
-'<button type="button" class="btn btn-ghost" data-action="import">' + ICONS.upload + ' استيراد نسخة احتياطية</button>' +
-'<input type="file" id="importFile" accept="application/json,.json" hidden>' +
-'<button type="button" class="btn btn-ghost" data-action="export-csv">' + ICONS.download + ' تصدير السجل (CSV) للدكتور</button>' +
-'<button type="button" class="btn btn-ghost" data-action="print">' + ICONS.upload + ' اطبع جدول الأدوية</button>' +
-'</div>' +
-'<p class="field-hint">الملف فيه كل الأدوية والسجل. احتفظ بيه في مكان آمن، وتقدر ترجّع بيه بياناتك على أي جهاز.</p>' +
-backupNoteHtml() + '</div></div>';
-
-html += '<div class="settings-group"><h2>بيانات تجريبية</h2><div class="card">' +
-(state.medicines.some(function (m) { return m.demo; })
-? '<button type="button" class="btn btn-danger-ghost btn-block" data-action="clear-sample">' + ICONS.trash + ' امسح البيانات التجريبية</button>' +
-'<p class="field-hint">البيانات التجريبية متميزة إنها محذوفة بضغطة واحدة من غير ما تلمس أدويتك الحقيقية.</p>'
-: '<button type="button" class="btn btn-ghost btn-block" data-action="load-sample">' + ICONS.sparkle + ' حمّل أدوية تجريبية للتجربة</button>' +
-'<p class="field-hint">3 أدوية بمواعيد وسجل أسبوع، عشان تشوف التطبيق شغال. تقدر تمسحها في أي وقت.</p>') +
-'</div></div>';
-
-var waSchedule = 'جدول أدويتي:\n' + (state.medicines.length
-? state.medicines.map(function (m) { return '• ' + m.name + ' — ' + medDoseText(m) + ' — ' + m.times.map(fmtTime).join(' / '); }).join('\n')
-: 'لسه مفيش أدوية مسجلة.');
-html += '<div class="settings-group"><h2>مشاركة</h2><div class="card">' +
-'<a class="btn btn-ghost btn-block" href="https://wa.me/?text=' + encodeURIComponent(waSchedule) + '" target="_blank" rel="noopener">' + ICONS.whatsapp + ' ابعت جدول الأدوية على واتساب</a>' +
-'<p class="field-hint">بيفتح واتساب برسالة جاهزة، وانت تختار الشخص. التطبيق نفسه مش بيبعت حاجة ولا بيكلم أي سيرفر.</p></div></div>';
-
-html += '<div class="settings-group"><h2>منطقة الخطر</h2><div class="card">' +
-'<button type="button" class="btn btn-danger-ghost btn-block" data-action="delete-all">' + ICONS.trash + ' حذف كل البيانات</button>' +
-'</div></div>';
-
-html += '<div class="settings-group"><h2>عن التطبيق</h2><div class="card">' +
-'<div class="about"><strong>دوائي</strong> — نسخة ' + APP_VERSION + '<br>' +
-'تطبيق تذكير أدوية بسيط: جدول جرعات، تنبيهات، متابعة التزام، ونسخة احتياطية. كل البيانات محفوظة على جهازك في متصفحك بس، ومفيش حسابات ولا سيرفرات ولا تتبع.</div>' +
-'<div class="credit">فكرة وإشراف: كريم عماد</div>' +
-'<a class="btn btn-ghost btn-block" style="margin-top:10px" href="https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، عندي سؤال/مشكلة في تطبيق دوائي') + '" target="_blank" rel="noopener">' + ICONS.whatsapp + ' للدعم والمشاكل: تواصل واتساب</a>' +
-'<div class="disclaimer"><b>تنبيه طبي:</b> هذا التطبيق للتذكير فقط ولا يغني عن استشارة الطبيب أو الصيدلي.</div>' +
-'<p class="field-hint" style="margin-top:10px">الإشعارات بتشتغل والتطبيق مفتوح في المتصفح (أو في الخلفية). لو قفلته خالص، مش هيجيلك تنبيه لحد ما تفتحه تاني.</p>' +
-'</div></div>';
-
-body.innerHTML = html;
-
-$$('.fontsize-seg button').forEach(function (b) {
-b.addEventListener('click', function () {
-state.settings.fontScale = Number(b.getAttribute('data-scale'));
-save();
-applyFontScale();
-renderSettings();
-toast('حجم الخط اتغير', { type: 'success' });
+var SET = window.DAWSettings({
+  $: $, $$: $$, escapeHtml: escapeHtml, clamp: clamp, num: num, toast: toast, save: save,
+  ICONS: ICONS, TONES: TONES, APP_VERSION: APP_VERSION, SUPPORT_WA: SUPPORT_WA,
+  hydratePhotos: function (r) { return EX.hydratePhotos(r); }, notifiedKeys: function () { return notifiedKeys; },
+  getState: function () { return state; },
+  getActiveTab: function () { return activeTab; },
+  getDeferredPrompt: function () { return deferredPrompt; },
+  applyElderly: function () { return EX.applyElderly(); },
+  applyFontScale: applyFontScale, askNotifications: function (a) { return askNotifications(a); },
+  backupNoteHtml: function () { return backupNoteHtml(); }, importFile: function (f) { return importFile(f); },
+  medDoseText: medDoseText, playAlertTone: function (o) { return EX.playAlertTone(o); },
+  renderNotifBanner: function () { return renderNotifBanner(); },
+  saveCustomTone: function (f) { return EX.saveCustomTone(f); }, setTheme: function (t) { return setTheme(t); },
+  speakText: function (t) { return EX.speakText(t); }, speechSupported: function () { return EX.speechSupported(); },
+  addDays: addDays, adherenceClass: adherenceClass, adherenceFor: adherenceFor, animateAdherence: animateAdherence,
+  computeStreak: computeStreak, doseDate: doseDate, doseStatus: doseStatus, doseWord: doseWord,
+  dosesForDate: dosesForDate, dosesInRange: dosesInRange, emptyState: emptyState, fmtFullDate: fmtFullDate,
+  fmtShortDate: fmtShortDate, fmtTime: fmtTime, getMed: function (id) { return getMed(id); },
+  medAdherence: medAdherence, minutesOf: minutesOf, parseDateKey: parseDateKey,
+  adherenceColorClass: adherenceColorClass, prnSectionHtml: function () { return prnSectionHtml(); },
+  scheduleLabel: scheduleLabel, statusBadge: statusBadge, todayKey: todayKey
 });
-});
-$('#set-theme').addEventListener('change', function (e) { setTheme(e.target.checked ? 'dark' : 'light'); });
-$('#set-elderly').addEventListener('change', function (e) {
-state.settings.elderly = e.target.checked; save(); applyElderly();
-toast(state.settings.elderly ? 'وضع كبار السن اتفعّل' : 'وضع كبار السن اتقفل', { type: 'success' });
-});
-$('#set-speak').addEventListener('change', function (e) {
-state.settings.speak = e.target.checked; save();
-if (state.settings.speak) {
-var ok = speakText('تم تفعيل النطق. هنقرا اسم الدوا والجرعة عند كل تنبيه.');
-if (!ok) toast('النطق مش متاح على الجهاز ده.', { type: 'danger' });
-} else { try { window.speechSynthesis.cancel(); } catch (err) {} }
-toast(state.settings.speak ? 'النطق اتفعّل' : 'النطق اتقفل');
-});
-$('#set-sound').addEventListener('change', function (e) {
-state.settings.sound = e.target.checked; save(); toast(state.settings.sound ? 'صوت التنبيه اتفتح' : 'صوت التنبيه اتقفل');
-});
-$('#set-notif').addEventListener('change', function (e) {
-var on = e.target.checked;
-state.settings.notifications = on;
-save();
-if (on) askNotifications('settings'); else toast('إشعارات الجرعات اتقفلت');
-renderNotifBanner();
-});
-$$('.tone-opt').forEach(function (b) {
-b.addEventListener('click', function () {
-var id = b.getAttribute('data-tone');
-if (id === 'custom' && !state.settings.customToneName) {
-var picker = $('#toneFile');
-if (picker) picker.click();
-return;
-}
-state.settings.toneId = id;
-save();
-renderSettings();
-playAlertTone({ force: true });
-toast(id === 'custom' ? 'هتستخدم ملفك الصوتي في التنبيه' : 'نغمة التنبيه اتغيرت', { type: 'success' });
-});
-});
-var volRange = $('#volRange');
-if (volRange) {
-volRange.addEventListener('input', function () {
-var lbl = $('#volVal');
-if (lbl) lbl.textContent = volRange.value + '%';
-});
-volRange.addEventListener('change', function () {
-state.settings.volume = clamp(Number(volRange.value) / 100, 0, 1);
-save();
-var lbl = $('#volVal');
-if (lbl) lbl.textContent = volRange.value + '%';
-playAlertTone({ force: true });
-});
-}
-var toneFile = $('#toneFile');
-if (toneFile) toneFile.addEventListener('change', function (e) {
-var f = e.target.files && e.target.files[0];
-if (f) saveCustomTone(f);
-e.target.value = '';
-});
-$('#importFile').addEventListener('change', function (e) {
-var f = e.target.files && e.target.files[0];
-if (f) importFile(f);
-e.target.value = '';
-});
-}
-
-function settingSwitch(id, title, sub, checked) {
-return '<div class="setting-row"><span class="txt"><strong>' + escapeHtml(title) + '</strong><span>' + escapeHtml(sub) + '</span></span>' +
-'<span class="switch"><input type="checkbox" id="' + id + '"' + (checked ? ' checked' : '') + ' aria-label="' + escapeHtml(title) + '">' +
-'<span class="track"></span><span class="thumb"></span></span></div>';
-}
+function applyElderly() { return EX.applyElderly.apply(EX, arguments); }
+function chartHtml() { return SET.chartHtml.apply(null, arguments); }
+function compressImage() { return EX.compressImage.apply(EX, arguments); }
+function hydratePhotos() { return EX.hydratePhotos.apply(EX, arguments); }
+function idbDel() { return EX.idbDel.apply(EX, arguments); }
+function idbGetStore() { return EX.idbGetStore.apply(EX, arguments); }
+function idbPutStore() { return EX.idbPutStore.apply(EX, arguments); }
+function loadNotified() { return SET.loadNotified.apply(null, arguments); }
+function loadVoices() { return EX.loadVoices.apply(EX, arguments); }
+function playAlertTone() { return EX.playAlertTone.apply(EX, arguments); }
+function renderHistory() { return SET.renderHistory.apply(null, arguments); }
+function renderSettings() { return SET.renderSettings.apply(null, arguments); }
+function saveCustomTone() { return EX.saveCustomTone.apply(EX, arguments); }
+function saveNotified() { return SET.saveNotified.apply(null, arguments); }
+function settingSwitch() { return SET.settingSwitch.apply(null, arguments); }
+function setupDrugAutocomplete() { return EX.setupDrugAutocomplete.apply(EX, arguments); }
+function speakDose() { return EX.speakDose.apply(EX, arguments); }
+function speakSummary() { return EX.speakSummary.apply(EX, arguments); }
+function speakText() { return EX.speakText.apply(EX, arguments); }
+function speechSupported() { return EX.speechSupported.apply(EX, arguments); }
+function unlockAudio() { return EX.unlockAudio.apply(EX, arguments); }
 
 /* ---------------- theme ---------------- */
 function setTheme(theme) {
@@ -1730,8 +1447,8 @@ var body = opts.test
 : ((med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time));
 var options = {
 body: body,
-icon: './icon.svg',
-badge: './icon.svg',
+icon: './icon-192.png',
+badge: './icon-192.png',
 tag: 'dose-' + (dose.key || 'test'),
 dir: 'rtl',
 lang: 'ar',
@@ -2277,6 +1994,7 @@ else if (action === 'share-backup') shareBackup();
 else if (action === 'print') printSchedule();
 else if (action === 'pick-tone') { var tf = $('#toneFile'); if (tf) tf.click(); }
 else if (action === 'preview-tone') playAlertTone({ force: true, repeats: 1 });
+else if (action === 'max-volume') { state.settings.volume = 1; state.settings.sound = true; save(); if (activeTab === 'settings') renderSettings(); playAlertTone({ force: true, repeats: 2 }); toast('الصوت على الآخر — 100%', { type: 'success' }); }
 else if (action === 'test-notif') testNotification();
 else if (action === 'toggle-elderly') {
 state.settings.elderly = !state.settings.elderly;
@@ -2288,8 +2006,7 @@ else if (action === 'speak-summary') speakSummary();
 else if (action === 'pick-photo') { var pf = $('#f-photo'); if (pf) pf.click(); }
 else if (action === 'remove-tone') {
 idbDel('custom').catch(function () {}).then(function () {
-customBlob = null;
-if (customUrl) { try { URL.revokeObjectURL(customUrl); } catch (e) {} customUrl = null; }
+if (EX.resetCustomTone) EX.resetCustomTone();
 state.settings.customToneName = '';
 if (state.settings.toneId === 'custom') state.settings.toneId = 'chime';
 save();
@@ -2340,7 +2057,7 @@ renderMeds();
 return;
 }
 if (target.hasAttribute('data-days')) {
-historyUI.days = Number(target.getAttribute('data-days')) === 30 ? 30 : 7;
+SET.setHistoryDays(Number(target.getAttribute('data-days')) === 30 ? 30 : 7);
 renderHistory();
 return;
 }
