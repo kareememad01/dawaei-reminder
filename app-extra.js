@@ -282,6 +282,51 @@ window.DAWExtra = function (S) {
     return window.DRUG_DB;
   }
 
+  /* مفتاح صوتي: بيشيل الحروف المتحركة ويوحّد الحروف المتشابهة في النطق (عربي وإنجليزي) عشان الغلط الإملائي واختلاف الكتابة */
+  var AR_SK = { 'ب': 'B', 'ت': 'T', 'ط': 'T', 'ث': 'S', 'ج': 'K', 'خ': 'K', 'د': 'T', 'ض': 'T', 'ذ': 'S', 'ظ': 'S', 'ز': 'S', 'ر': 'R', 'س': 'S', 'ص': 'S', 'ش': 'S', 'غ': 'K', 'ق': 'K', 'ك': 'K', 'ف': 'F', 'ل': 'L', 'م': 'M', 'ن': 'N' };
+  function skel(str, ar) {
+    var out = '', i, c, p = '', t = String(str).toLowerCase();
+    if (ar) {
+      t = normArabic(t);
+      for (i = 0; i < t.length; i++) {
+        c = AR_SK[t.charAt(i)] || (/[a-z]/.test(t.charAt(i)) ? skelLatinChar(t, i) : '');
+        if (c && c !== p) out += c;
+        if (c) p = c;
+      }
+      return out;
+    }
+    t = t.replace(/ph/g, 'f').replace(/sh/g, 's').replace(/ch/g, 'k').replace(/kh/g, 'k').replace(/th/g, 't').replace(/gh/g, 'g').replace(/x/g, 'ks').replace(/ck/g, 'k').replace(/qu/g, 'k');
+    for (i = 0; i < t.length; i++) {
+      c = skelLatinChar(t, i);
+      if (c && c !== p) out += c;
+      if (c) p = c;
+    }
+    return out;
+  }
+  function skelLatinChar(t, i) {
+    var ch = t.charAt(i), nx = t.charAt(i + 1);
+    if (ch === 'b' || ch === 'p') return 'B';
+    if (ch === 'f' || ch === 'v') return 'F';
+    if (ch === 'c') return /[eiy]/.test(nx) ? 'S' : 'K';
+    if (ch === 'k' || ch === 'q' || ch === 'g' || ch === 'j') return 'K';
+    if (ch === 's' || ch === 'z') return 'S';
+    if (ch === 't' || ch === 'd') return 'T';
+    if (ch === 'l') return 'L';
+    if (ch === 'm') return 'M';
+    if (ch === 'n') return 'N';
+    if (ch === 'r') return 'R';
+    return '';
+  }
+  function phoneScore(qs, ns) {
+    if (!ns || ns.length < 2) return -1;
+    if (ns === qs) return 50;
+    if (ns.indexOf(qs) === 0 && qs.length >= 3) return 47 - Math.min(8, ns.length - qs.length);
+    var max = qs.length <= 4 ? 0 : qs.length <= 6 ? 1 : 2;
+    if (!max || Math.abs(ns.length - qs.length) > max) return -1;
+    var d = editDistance(qs, ns, max);
+    return d <= max ? 45 - d * 6 : -1;
+  }
+
   function buildDrugIndex() {
     if (drugIndex.built) return;
     var db = drugSource();
@@ -290,6 +335,8 @@ window.DAWExtra = function (S) {
     drugIndex.ar = String(db.ar || '').split('\n').filter(Boolean);
     drugIndex.enKey = drugIndex.en.map(normLatin);
     drugIndex.arKey = drugIndex.ar.map(normArabic);
+    drugIndex.enSk = drugIndex.enKey.map(function (k) { return skel(k.split(' ')[0], false); });
+    drugIndex.arSk = drugIndex.arKey.map(function (k) { return skel(k.split(' ')[0], true); });
     drugIndex.built = true;
   }
 
@@ -376,9 +423,19 @@ window.DAWExtra = function (S) {
     var list = arabic ? drugIndex.ar : drugIndex.en;
     var keys = arabic ? drugIndex.arKey : drugIndex.enKey;
     var hits = [];
-    for (var i = 0; i < list.length; i++) {
-      var sc = scoreName(q, keys[i]);
+    var qs = skel(q.split(' ')[0], arabic), usePh = qs.length >= 3;
+    var sks = arabic ? drugIndex.arSk : drugIndex.enSk, i, sc;
+    for (i = 0; i < list.length; i++) {
+      sc = scoreName(q, keys[i]);
+      if (usePh && sc < 50) { var ps = phoneScore(qs, sks[i]); if (ps > sc) sc = ps; }
       if (sc > 0) hits.push({ name: list[i], score: sc });
+    }
+    if (arabic && usePh) {
+      /* اسم عربي مكتوب بالنطق: دور كمان في الأسماء الإنجليزي */
+      for (i = 0; i < drugIndex.en.length; i++) {
+        sc = phoneScore(qs, drugIndex.enSk[i]);
+        if (sc > 0) hits.push({ name: drugIndex.en[i], score: sc - 4 });
+      }
     }
     hits.sort(function (a, b) { return b.score - a.score || a.name.length - b.name.length; });
     var seen = {}, out = [];
