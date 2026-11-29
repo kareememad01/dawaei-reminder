@@ -462,7 +462,7 @@ var recent = all.slice(0, 4);
 var rows = recent.map(function (v) {
 return '<div class="vital-row"><span class="vital-type">' + S.escapeHtml(VITAL_TYPES[v.type] || '') + '</span>' +
 '<span class="vital-val">' + S.escapeHtml(vitalLabel(v)) + '</span>' +
-'<span class="vital-date">' + S.fmtFullDate(v.date) + '</span>' +
+'<span class="vital-date">' + (S.fmtShortDate ? S.fmtShortDate(v.date) : S.fmtFullDate(v.date)) + '</span>' +
 '<button type="button" class="icon-btn vital-del" data-action="del-vital" data-vital-id="' + S.escapeHtml(v.id) + '" aria-label="امسح القياس">' + S.ICONS.trash + '</button></div>';
 }).join('');
 return '<div class="card vitals-card"><div class="card-title"><h3>القياسات</h3>' +
