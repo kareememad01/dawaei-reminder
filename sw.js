@@ -124,12 +124,14 @@ self.addEventListener('push', function (event) {
         body: it.body,
         icon: './icon-192.png',
         badge: './icon-192.png',
-        tag: 'dose-' + it.id,
+        tag: 'dose-' + String(it.id).replace(/\|r\d+$/, ''),
         dir: 'rtl',
         lang: 'ar',
         renotify: true,
         requireInteraction: true,
-        vibrate: [300, 150, 300, 150, 600],
+        vibrate: [600, 200, 600, 200, 600, 200, 900],
+        silent: false,
+        timestamp: Date.now(),
         data: { url: './' }
       });
     }));
