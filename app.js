@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.5';
+var APP_VERSION = '1.3.6';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -107,6 +107,7 @@ onboardingDone: false,
 lastBackupAt: null,
 snoozes: {},
 profile: { name: '', blood: '', allergies: '', conditions: '', contactName: '', contactPhone: '' },
+vitals: [],
 createdAt: new Date().toISOString(),
 updatedAt: new Date().toISOString()
 };
@@ -178,6 +179,7 @@ speak: s.speak === true
 onboardingDone: !!raw.onboardingDone,
 lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : null,
 snoozes: raw.snoozes && typeof raw.snoozes === 'object' ? raw.snoozes : {},
+vitals: Array.isArray(raw.vitals) ? raw.vitals.filter(function (v) { return v && (v.type === 'bp' || v.type === 'sugar' || v.type === 'weight') && /^\d{4}-\d{2}-\d{2}$/.test(v.date || ''); }).slice(0, 2000) : [],
 profile: (function (pr) {
 pr = pr && typeof pr === 'object' ? pr : {};
 function txt(v, n) { return typeof v === 'string' ? v.slice(0, n || 120) : ''; }
@@ -1298,7 +1300,9 @@ schemaVersion: SCHEMA_VERSION,
 exportedAt: new Date().toISOString(),
 medicines: state.medicines,
 logs: state.logs,
-settings: state.settings
+settings: state.settings,
+profile: state.profile,
+vitals: state.vitals
 };
 }
 
@@ -1834,6 +1838,13 @@ else if (action === 'delete-all') deleteAll();
 else if (action === 'export-csv') exportCsv();
 else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
 else if (action === 'emergency-card') SET.openEmergencyCard();
+else if (action === 'add-vital') SET.openVitalsForm();
+else if (action === 'del-vital') {
+var vid = target.getAttribute('data-vital-id');
+state.vitals = (state.vitals || []).filter(function (v) { return v.id !== vid; });
+save(); if (activeTab === 'history') renderHistory();
+toast('القياس اتمسح', { type: 'success' });
+}
 else if (action === 'transfer') openTransfer();
 else if (action === 'share-backup') shareBackup();
 else if (action === 'print') printSchedule();
