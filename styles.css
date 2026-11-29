@@ -1328,3 +1328,8 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .stock-days{font-size:.8rem}.stock-days.low{color:#c0392b;font-weight:700}
 .group-bar{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
 .prof-badge{position:fixed;top:8px;inset-inline-start:8px;z-index:50;padding:4px 10px;border-radius:999px;border:0;background:#0f766e;color:#fff;font:inherit;font-size:.75rem;cursor:pointer}
+.dose-row, .dose-card, .timeline { min-width: 0; max-width: 100%; }
+.dose-top { flex-wrap: wrap; }
+.dose-name { flex: 1 1 110px; }
+.dose-actions .btn { flex: 1 1 30%; }
+.dose-actions .btn-snooze { flex: 1 1 28%; }
