@@ -1253,3 +1253,10 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .ics-copy span { font-size: .78rem; color: var(--muted); line-height: 1.55; }
 .ics-card .btn { flex: 0 0 auto; white-space: nowrap; max-width: 100%; }
 @media (max-width: 360px) { .ics-card .btn { width: 100%; } }
+
+/* emergency card */
+.ec-preview { background: var(--emerald-tint); border-radius: 14px; padding: 12px 14px; }
+.ec-preview > strong { display: block; font-size: .9rem; margin-bottom: 6px; }
+.ec-meds { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+.ec-meds li { display: flex; flex-direction: column; font-size: .86rem; line-height: 1.45; }
+.ec-meds li span { color: var(--muted); font-size: .8rem; }
