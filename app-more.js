@@ -152,19 +152,43 @@ window.DAWMore = function (S, H) {
   }
 
   /* ---- أرقام الطوارئ ---- */
+  var EMERG = [
+    ['الطوارئ الأساسية', true, [
+      ['الإسعاف', '123', ''], ['شرطة النجدة', '122', ''], ['المطافئ والحماية المدنية', '180', ''],
+      ['رقم الطوارئ الموحد', '112', 'ظاهر في أدلة رسمية لكن 123 و122 و180 هم الأساس']]],
+    ['مرور وسياحة وأمن', false, [
+      ['شرطة المرور', '128', ''], ['شرطة السياحة', '126', ''], ['نجدة الطرق السريعة', '01221110000', ''],
+      ['الأمن العام', '115', ''], ['مكافحة جرائم المعلومات', '108', '']]],
+    ['مرافق', false, [
+      ['طوارئ الكهرباء', '121', ''], ['طوارئ الغاز الطبيعي', '129', ''], ['طوارئ المياه والصرف', '125', '']]],
+    ['صحة', false, [
+      ['الخط الساخن لوزارة الصحة', '105', ''], ['الصحة النفسية وعلاج الإدمان', '16328', ''],
+      ['صندوق مكافحة الإدمان', '16023', ''],
+      ['المركز القومي للسموم (قصر العيني)', '0223640402', 'الرقم ده منتشر في المصادر'],
+      ['المركز القومي للسموم (رقم موقع كلية الطب)', '0223647545', 'مكتوب في موقع كلية طب القاهرة، جرّب التاني لو ما ردش'],
+      ['شكاوى الصيدليات والأدوية المغشوشة', '19562', 'جهاز حماية المستهلك']]],
+    ['حماية', false, [
+      ['شكاوى المرأة', '15115', ''], ['نجدة الطفل', '16000', '']]]
+  ];
   function openEmerg() {
     var st = S.getState(), pr = st.profile || {}, rows = '';
-    [['إسعاف', '123'], ['شرطة النجدة', '122'], ['مطافئ', '180']].forEach(function (n) {
-      rows += '<a class="btn btn-danger-ghost btn-block" href="tel:' + n[1] + '">' + S.ICONS.phone + ' ' + n[0] + ' — ' + n[1] + '</a>';
+    EMERG.forEach(function (g) {
+      rows += '<h3 class="small-h">' + g[0] + '</h3><div class="stack">';
+      g[2].forEach(function (n) {
+        rows += '<a class="btn ' + (g[1] ? 'btn-danger-ghost' : 'btn-ghost') + ' btn-block em-call" href="tel:' + n[1] + '">' + S.ICONS.phone + ' <span class="em-name">' + n[0] + '</span><bdi class="em-num">' + n[1] + '</bdi></a>' +
+          (n[2] ? '<p class="field-hint em-note">' + n[2] + '</p>' : '');
+      });
+      rows += '</div>';
     });
     var mine = '';
-    if (pr.contactPhone) mine += '<a class="btn btn-ghost btn-block" href="tel:' + esc(pr.contactPhone) + '">' + S.ICONS.phone + ' ' + esc(pr.contactName || 'جهة الطوارئ') + ' — ' + esc(pr.contactPhone) + '</a>';
+    if (pr.contactPhone) mine += '<a class="btn btn-ghost btn-block em-call" href="tel:' + esc(pr.contactPhone) + '">' + S.ICONS.phone + ' <span class="em-name">' + esc(pr.contactName || 'جهة الطوارئ') + '</span><bdi class="em-num">' + esc(pr.contactPhone) + '</bdi></a>';
     (st.pharmacies || []).filter(function (p) { return p.phone; }).slice(0, 5).forEach(function (p) {
-      mine += '<a class="btn btn-ghost btn-block" href="tel:' + esc(p.phone) + '">' + S.ICONS.phone + ' ' + esc(p.name) + ' — ' + esc(p.phone) + '</a>';
+      mine += '<a class="btn btn-ghost btn-block em-call" href="tel:' + esc(p.phone) + '">' + S.ICONS.phone + ' <span class="em-name">' + esc(p.name) + '</span><bdi class="em-num">' + esc(p.phone) + '</bdi></a>';
     });
-    open(head('أرقام الطوارئ', 'اتصال بضغطة واحدة') + '<div class="modal-body">' + backBtn() + '<div class="stack">' + rows + '</div>' +
+    open(head('أرقام الطوارئ', 'اتصال بضغطة واحدة') + '<div class="modal-body">' + backBtn() +
+      '<button type="button" class="btn btn-primary btn-block" data-tool="aid">الإسعافات الأولية بالصور</button>' + rows +
       '<h3 class="small-h">أرقامك المحفوظة</h3><div class="stack">' + (mine || '<p class="muted small">ضيف جهة اتصال في بطاقة الطوارئ وصيدلياتك وهتظهر هنا.</p>') + '</div>' +
-      '<p class="field-hint">في الطوارئ الحقيقية اتصل بالإسعاف فوراً. التطبيق مش بديل للمساعدة الطبية.</p></div>', 'طوارئ');
+      '<p class="field-hint">في الطوارئ الحقيقية اتصل بالإسعاف 123 فوراً. التطبيق مش بديل للمساعدة الطبية. الأرقام متراجعة من مواقع حكومية ورسمية في نوفمبر 2026، والأرقام ممكن تتغير.</p></div>', 'طوارئ');
   }
 
   /* ---- إنجازات ---- */
@@ -492,12 +516,15 @@ window.DAWMore = function (S, H) {
     ['paste', 'إضافة بالنص', 'الصق جدولك وهنضيفه'],
     ['postpone', 'تأجيل النهاردة', 'أجّل جرعات اليوم ساعة أو ساعتين'],
     ['questions', 'أسئلة للدكتور', 'قائمة تروح مع التقرير'],
-    ['emerg', 'أرقام الطوارئ', 'اتصال بضغطة'],
+    ['emerg', 'أرقام الطوارئ', 'كل الأرقام الرسمية بضغطة'],
+    ['aid', 'الإسعافات الأولية', 'خطوات بسيطة بالصور'],
     ['badges', 'إنجازاتك', 'شارات وتشجيع'],
     ['maint', 'صيانة ومشاركة', 'مساحة، نسخ القائمة، مشاركة التطبيق'],
     ['comfort', 'تباين واهتزاز', 'تباين عالي، اهتزاز، شاشة تنبيه كبيرة']
   ];
+  var AID = window.DAWAid ? window.DAWAid(S, H) : null;
   function handle(tool, el, modal, id) {
+    if (AID && (tool === 'aid' || tool.indexOf('aid-') === 0)) return AID.handle(tool, el, modal, id);
     var e = ex();
     switch (tool) {
       case 'report': openReport(); return true;
