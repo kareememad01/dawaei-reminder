@@ -1306,3 +1306,20 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .pharm-call { color: var(--emerald); }
 .pharm-wa { color: #25d366; }
 .pharm-del { color: var(--danger); }
+
+/* أدوات مفيدة */
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.tool-tile{display:flex;flex-direction:column;gap:4px;text-align:right;padding:14px;border-radius:16px;border:1px solid var(--border,#e3e8ef);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;min-height:84px}
+.tool-tile strong{font-size:1rem}.tool-tile span{font-size:.8rem;opacity:.7}
+.tool-tile:active{transform:scale(.98)}
+.tool-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.tool-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(120,130,150,.1))}
+.tool-row span{opacity:.75;font-size:.85rem}.tool-row.past{opacity:.55}
+.note-row{align-items:flex-start}
+.water-count{font-size:2.6rem;font-weight:800;text-align:center;margin:12px 0 4px}.water-count small{font-size:.9rem;font-weight:500;opacity:.7}
+.cups{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 16px}
+.cup{width:28px;height:36px;border-radius:4px 4px 9px 9px;border:2px solid #3b82c4;background:transparent}
+.cup.on{background:linear-gradient(#7cc0f0,#3b82c4)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-body textarea.input{resize:vertical;font:inherit}
+@media (prefers-reduced-motion:reduce){.tool-tile:active{transform:none}}
