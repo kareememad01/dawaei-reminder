@@ -225,6 +225,8 @@ html += '<div class="settings-group"><h2>بيانات تجريبية</h2><div cl
 '<p class="field-hint">3 أدوية بمواعيد وسجل أسبوع، عشان تشوف التطبيق شغال. تقدر تمسحها في أي وقت.</p>') +
 '</div></div>';
 
+html += '<div class="settings-group"><h2>أدوات مفيدة</h2><div class="card">' + S.toolsButtonHtml() + '</div></div>';
+
 html += '<div class="settings-group"><h2>بطاقة الطوارئ</h2><div class="card">' +
 '<p class="muted small" style="margin-bottom:10px">بطاقة تطلع في ثانية لو حد احتاج يعرف أدويتك أو يكلم حد عنك — تنفع تتطبع أو تتحفظ PDF وتتحط في المحفظة.</p>' +
 '<button type="button" class="btn btn-primary btn-block" data-action="emergency-card">' + S.ICONS.shield + ' افتح بطاقة الطوارئ</button>' +
