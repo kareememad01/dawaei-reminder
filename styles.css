@@ -1323,3 +1323,6 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modal-body textarea.input{resize:vertical;font:inherit}
 @media (prefers-reduced-motion:reduce){.tool-tile:active{transform:none}}
+.qr-box{background:#fff;border-radius:16px;padding:8px;margin:12px auto;max-width:300px}.qr-svg{display:block;width:100%;height:auto}
+.stock-row{flex-wrap:wrap}.stock-in{display:flex;gap:8px}.stock-in label{display:flex;flex-direction:column;font-size:.75rem;gap:2px}.stock-in .input{width:78px;padding:6px}
+.stock-days{font-size:.8rem}.stock-days.low{color:#c0392b;font-weight:700}
