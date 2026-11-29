@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.7';
+var APP_VERSION = '1.3.8';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -109,6 +109,7 @@ snoozes: {},
 profile: { name: '', blood: '', allergies: '', conditions: '', contactName: '', contactPhone: '' },
 vitals: [],
 security: { pinHash: null, fails: 0, lockUntil: 0 },
+pharmacies: [],
 createdAt: new Date().toISOString(),
 updatedAt: new Date().toISOString()
 };
@@ -180,6 +181,10 @@ speak: s.speak === true
 onboardingDone: !!raw.onboardingDone,
 lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : null,
 snoozes: raw.snoozes && typeof raw.snoozes === 'object' ? raw.snoozes : {},
+pharmacies: Array.isArray(raw.pharmacies) ? raw.pharmacies.filter(function (ph) { return ph && typeof ph.name === 'string' && ph.name.trim(); }).slice(0, 60).map(function (ph) {
+function txt(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
+return { id: typeof ph.id === 'string' && ph.id ? ph.id : ('ph' + Math.random().toString(36).slice(2, 9)), name: txt(ph.name, 80), area: txt(ph.area, 80), phone: txt(ph.phone, 24), hours: txt(ph.hours, 60), note: txt(ph.note, 160), createdAt: ph.createdAt || new Date().toISOString() };
+}) : [],
 security: (function (sc) {
 sc = sc && typeof sc === 'object' ? sc : {};
 return { pinHash: typeof sc.pinHash === 'string' && sc.pinHash ? sc.pinHash : null, fails: Number(sc.fails) || 0, lockUntil: Number(sc.lockUntil) || 0 };
@@ -602,6 +607,12 @@ return adherenceFor(doses, now || new Date());
 /* ---------------- TODAY ---------------- */
 var todayDoseMap = {};
 
+function pharmCardHtml() {
+return '<div class="card pharm-card"><div class="ics-copy"><strong>صيدلياتي</strong>' +
+'<span>' + (state.pharmacies.length ? state.pharmacies.length + ' صيدلية محفوظة — اتصل أو ابعت واتساب بضغطة.' : 'احفظ صيدلياتك مرة واحدة، وتلاقي رقمها في ثانية.') + '</span></div>' +
+'<button type="button" class="btn btn-ghost btn-sm" data-action="open-pharmacies">' + ICONS.phone + ' افتح</button></div>';
+}
+
 function renderToday() {
 var body = $('#todayBody');
 var dateEl = $('#todayDate');
@@ -615,7 +626,7 @@ if (!meds.length) {
 body.innerHTML = emptyState('pillEmpty', 'لسه مفيش أدوية مسجلة',
 'ابدأ بإضافة أول دوا ومواعيده، وهنفضل نفكرك بكل جرعة في وقتها.',
 '<button type="button" class="btn btn-primary" data-action="add-medicine">' + ICONS.plus + ' أضف دوا</button>' +
-'<button type="button" class="btn btn-ghost" data-action="load-sample" style="margin-inline-start:8px">جرّب بيانات تجريبية</button>');
+'<button type="button" class="btn btn-ghost" data-action="load-sample" style="margin-inline-start:8px">جرّب بيانات تجريبية</button>') + pharmCardHtml();
 return;
 }
 
@@ -626,7 +637,7 @@ doses.forEach(function (d) { todayDoseMap[d.key] = d; });
 if (!doses.length) {
 body.innerHTML = emptyState('calendarEmpty', 'مفيش جرعات النهاردة',
 'كل الأدوية المسجلة بره فترة العلاج النهاردة. تقدر تعدّل التواريخ من تبويب أدويتي.',
-'<button type="button" class="btn btn-ghost" data-tab-link="meds">افتح أدويتي</button>');
+'<button type="button" class="btn btn-ghost" data-tab-link="meds">افتح أدويتي</button>') + pharmCardHtml();
 return;
 }
 
@@ -653,6 +664,7 @@ html += '<div class="card ics-card">' +
 '<span>أضف جرعاتك لتقويم الموبايل مرة واحدة — التقويم هو اللي هيرن في الميعاد، من غير إنترنت ومن غير ما التطبيق يكون مفتوح.</span></div>' +
 '<button type="button" class="btn btn-primary btn-sm" data-action="ics-all">' + ICONS.calendarEmpty + ' أضف للتقويم</button>' +
 '</div>';
+html += pharmCardHtml();
 html += '<ol class="timeline">';
 doses.forEach(function (d, i) {
 var st = doseStatus(d, now);
@@ -1064,6 +1076,7 @@ var SET = window.DAWSettings({
   ICONS: ICONS, TONES: TONES, APP_VERSION: APP_VERSION, SUPPORT_WA: SUPPORT_WA,
   hydratePhotos: function (r) { return EX.hydratePhotos(r); }, notifiedKeys: function () { return notifiedKeys; },
   getState: function () { return state; },
+  renderToday: function () { return renderToday(); },
   showModal: function (h, o) { return showModal(h, o); }, closeModal: function () { return closeModal(); },
   getActiveTab: function () { return activeTab; },
   getDeferredPrompt: function () { return deferredPrompt; },
@@ -1844,6 +1857,15 @@ else if (action === 'export-csv') exportCsv();
 else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
 else if (action === 'emergency-card') SET.openEmergencyCard();
 else if (action === 'add-vital') SET.openVitalsForm();
+else if (action === 'open-pharmacies') SET.openPharmacyList();
+else if (action === 'add-pharmacy') SET.openPharmacyForm();
+else if (action === 'edit-pharmacy') SET.openPharmacyForm(target.getAttribute('data-pharmacy-id'));
+else if (action === 'del-pharmacy') {
+var pid = target.getAttribute('data-pharmacy-id');
+state.pharmacies = (state.pharmacies || []).filter(function (x) { return x.id !== pid; });
+save(); SET.openPharmacyList(); if (activeTab === 'today') renderToday();
+toast('الصيدلية اتمسحت', { type: 'success' });
+}
 else if (action === 'set-pin') SET.openPinSetup();
 else if (action === 'lock-now') SET.lockNow();
 else if (action === 'remove-pin') SET.removePin();
