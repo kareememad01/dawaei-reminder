@@ -38,7 +38,8 @@ window.DAWTools = function (S) {
     ['notes', 'ملاحظات الأعراض', 'سجّل أي عَرَض أو ملاحظة عشان تحكيها لدكتورك'],
     ['appts', 'المواعيد', 'مواعيد الدكتور والتحاليل مع تذكير'],
     ['qr', 'QR الأدوية', 'كود يقراه أي موبايل بدون إنترنت'],
-    ['stock', 'المخزون', 'كام يوم فاضل من كل دوا']
+    ['stock', 'المخزون', 'كام يوم فاضل من كل دوا'],
+    ['prof', 'أفراد العيلة', 'أدوية أكتر من شخص على نفس الجهاز']
   ];
   function openHub() {
     var html = head('أدوات مفيدة', 'كلها شغالة على جهازك بدون إنترنت') + '<div class="modal-body"><div class="tool-grid">' +
@@ -315,6 +316,66 @@ window.DAWTools = function (S) {
     open(html, 'مخزون');
   }
 
+  /* ---------- جرعات في نفس الوقت ---------- */
+  function groupBarHtml(doses, statusOf, now) {
+    var by = {};
+    doses.forEach(function (d) { var s = statusOf(d); if (s === 'pending' || s === 'overdue') (by[d.time] = by[d.time] || []).push(d); });
+    var nowMin = now.getHours() * 60 + now.getMinutes(), out = '';
+    Object.keys(by).sort().forEach(function (tm) {
+      if (by[tm].length < 2 || mins(tm) > nowMin) return;
+      out += '<button type="button" class="btn btn-primary btn-block group-btn" data-action="take-group" data-time="' + esc(tm) + '">' + S.ICONS.check + ' خدت كل جرعات ' + esc(S.fmtTime(tm)) + ' (' + by[tm].length + ')</button>';
+    });
+    return out ? '<div class="group-bar">' + out + '</div>' : '';
+  }
+  function takeGroup(tm) {
+    var key = S.todayKey(), now = new Date(), prev = [];
+    S.dosesForDate(key).forEach(function (d) {
+      if (d.time !== tm) return;
+      var s = S.doseStatus(d, now);
+      if (s !== 'pending' && s !== 'overdue') return;
+      var lg = S.getLog(d); prev.push([d, lg ? lg.status : null]);
+      S.setDoseStatus(d, 'taken');
+    });
+    S.renderAll();
+    S.toast('اتسجلت ' + prev.length + ' جرعات', { type: 'success', duration: 10000, actionLabel: 'تراجع', onAction: function () {
+      prev.forEach(function (p) { S.setDoseStatus(p[0], p[1]); }); S.renderAll();
+    } });
+  }
+
+  /* ---------- أفراد العيلة (بروفايلات على نفس الجهاز) ---------- */
+  var DEFAULT_KEY = 'med_reminder_v2';
+  function profiles() {
+    var list; try { list = JSON.parse(localStorage.getItem('dawaei_profiles') || 'null'); } catch (e) { list = null; }
+    if (!Array.isArray(list) || !list.length) list = [{ id: 'me', name: 'أنا', key: DEFAULT_KEY }];
+    return list;
+  }
+  function saveProfiles(l) { try { localStorage.setItem('dawaei_profiles', JSON.stringify(l)); } catch (e) {} }
+  function activeKey() { try { return localStorage.getItem('dawaei_active_key') || DEFAULT_KEY; } catch (e) { return DEFAULT_KEY; } }
+  function openProfiles() {
+    var list = profiles(), cur = activeKey();
+    var rows = list.map(function (p) {
+      var on = p.key === cur;
+      return '<div class="tool-row"><div><strong>' + esc(p.name) + '</strong>' + (on ? ' <span>(المفتوح)</span>' : '') + '</div><div class="btn-row">' +
+        (on ? '' : '<button type="button" class="btn btn-primary btn-sm" data-tool="prof-switch" data-id="' + esc(p.id) + '">افتح</button>') +
+        (p.id === 'me' || on ? '' : '<button type="button" class="btn btn-danger-ghost btn-sm" data-tool="prof-del" data-id="' + esc(p.id) + '" aria-label="امسح">' + S.ICONS.trash + '</button>') +
+        '</div></div>';
+    }).join('');
+    var html = head('أفراد العيلة', 'أدوية كل شخص منفصلة على نفس الجهاز') + '<div class="modal-body">' + backBtn() +
+      '<div class="tool-list">' + rows + '</div>' +
+      '<div class="field"><label for="pf-name">اسم شخص جديد</label><input class="input" id="pf-name" type="text" maxlength="30" placeholder="مثلاً: ماما"></div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-tool="prof-add">أضف شخص</button>' +
+      '<p class="field-hint">كل شخص ليه أدويته وسجله لوحده. التنبيهات بتوصل للشخص المفتوح حالياً بس، فاتحه الأول. مسح شخص بيمسح أدويته من الجهاز.</p></div>';
+    open(html, 'عيلة');
+  }
+  function switchTo(key) { try { localStorage.setItem('dawaei_active_key', key); } catch (e) {} location.reload(); }
+  function profileBadge() {
+    var cur = activeKey(); if (cur === DEFAULT_KEY) return;
+    var p = profiles().filter(function (x) { return x.key === cur; })[0]; if (!p) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'prof-badge'; b.setAttribute('data-action', 'open-tools');
+    b.textContent = 'البروفايل: ' + p.name; document.body.appendChild(b);
+  }
+  setTimeout(profileBadge, 0);
+
   /* ---------- الأحداث ---------- */
   function val(modal, id) { var el = S.$('#' + id, modal); return el ? el.value.trim() : ''; }
   function handle(tool, el, modal) {
@@ -346,6 +407,22 @@ window.DAWTools = function (S) {
     else if (tool === 'appts') openAppts();
     else if (tool === 'qr') openQr();
     else if (tool === 'stock') openStock();
+    else if (tool === 'prof') openProfiles();
+    else if (tool === 'prof-switch') { var pf = profiles().filter(function (p) { return p.id === id; })[0]; if (pf) switchTo(pf.key); }
+    else if (tool === 'prof-add') {
+      var nm = val(modal, 'pf-name'); if (!nm) { S.toast('اكتب الاسم', { type: 'danger' }); return; }
+      var l = profiles(), np = { id: 'p' + Date.now().toString(36), name: nm.slice(0, 30), key: '' };
+      np.key = DEFAULT_KEY + '_' + np.id; l.push(np); saveProfiles(l);
+      try { localStorage.setItem(np.key, JSON.stringify({ schemaVersion: 2, medicines: [], logs: [], onboardingDone: true })); } catch (er) {}
+      switchTo(np.key);
+    }
+    else if (tool === 'prof-del') {
+      var l2 = profiles(), tg = l2.filter(function (p) { return p.id === id; })[0];
+      if (tg && tg.key !== activeKey() && window.confirm('تمسح ' + tg.name + ' وكل أدويته؟')) {
+        try { localStorage.removeItem(tg.key); } catch (er2) {}
+        saveProfiles(l2.filter(function (p) { return p.id !== id; })); openProfiles();
+      }
+    }
     else if (tool === 'stock-save') {
       S.$$('[data-stock-left]', modal).forEach(function (inp) {
         var mid = inp.getAttribute('data-stock-left'), perEl = S.$('[data-stock-per="' + mid + '"]', modal), v = inp.value.trim();
@@ -367,5 +444,5 @@ window.DAWTools = function (S) {
     }
   }
 
-  return { qrMatrix: qrMatrix, utf8: utf8, openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
+  return { groupBarHtml: groupBarHtml, takeGroup: takeGroup, qrMatrix: qrMatrix, utf8: utf8, openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
 };
