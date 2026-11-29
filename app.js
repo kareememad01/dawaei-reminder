@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.8';
+var APP_VERSION = '1.3.9';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -110,6 +110,7 @@ profile: { name: '', blood: '', allergies: '', conditions: '', contactName: '', 
 vitals: [],
 security: { pinHash: null, fails: 0, lockUntil: 0 },
 pharmacies: [],
+extras: { water: {}, notes: [], appts: [], ramadan: { iftar: '18:00', suhoor: '03:30' } },
 createdAt: new Date().toISOString(),
 updatedAt: new Date().toISOString()
 };
@@ -185,6 +186,11 @@ pharmacies: Array.isArray(raw.pharmacies) ? raw.pharmacies.filter(function (ph) 
 function txt(v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }
 return { id: typeof ph.id === 'string' && ph.id ? ph.id : ('ph' + Math.random().toString(36).slice(2, 9)), name: txt(ph.name, 80), area: txt(ph.area, 80), phone: txt(ph.phone, 24), hours: txt(ph.hours, 60), note: txt(ph.note, 160), createdAt: ph.createdAt || new Date().toISOString() };
 }) : [],
+extras: (function (x) {
+x = x && typeof x === 'object' ? x : {};
+var rm = x.ramadan && typeof x.ramadan === 'object' ? x.ramadan : {};
+return { water: x.water && typeof x.water === 'object' ? x.water : {}, notes: Array.isArray(x.notes) ? x.notes.slice(0, 300) : [], appts: Array.isArray(x.appts) ? x.appts.slice(0, 200) : [], ramadan: { iftar: /^\d{2}:\d{2}$/.test(rm.iftar) ? rm.iftar : '18:00', suhoor: /^\d{2}:\d{2}$/.test(rm.suhoor) ? rm.suhoor : '03:30' } };
+})(raw.extras),
 security: (function (sc) {
 sc = sc && typeof sc === 'object' ? sc : {};
 return { pinHash: typeof sc.pinHash === 'string' && sc.pinHash ? sc.pinHash : null, fails: Number(sc.fails) || 0, lockUntil: Number(sc.lockUntil) || 0 };
@@ -1072,6 +1078,7 @@ scheduleLabel: function (m) { return S.scheduleLabel(m); }
 });
 
 var SET = window.DAWSettings({
+  toolsButtonHtml: function () { return TL.hubButtonHtml(); },
   $: $, $$: $$, escapeHtml: escapeHtml, clamp: clamp, num: num, toast: toast, save: save,
   ICONS: ICONS, TONES: TONES, APP_VERSION: APP_VERSION, SUPPORT_WA: SUPPORT_WA,
   hydratePhotos: function (r) { return EX.hydratePhotos(r); }, notifiedKeys: function () { return notifiedKeys; },
@@ -1094,6 +1101,10 @@ var SET = window.DAWSettings({
   medAdherence: medAdherence, minutesOf: minutesOf, parseDateKey: parseDateKey,
   adherenceColorClass: adherenceColorClass, prnSectionHtml: function () { return prnSectionHtml(); },
   scheduleLabel: scheduleLabel, statusBadge: statusBadge, todayKey: todayKey
+});
+var TL = window.DAWTools({
+  $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
+  showModal: function (h, o) { return showModal(h, o); }, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime
 });
 var FORM = window.DAWForm({
   $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS, TONES: TONES,
@@ -1320,7 +1331,9 @@ medicines: state.medicines,
 logs: state.logs,
 settings: state.settings,
 profile: state.profile,
-vitals: state.vitals
+vitals: state.vitals,
+pharmacies: state.pharmacies,
+extras: state.extras
 };
 }
 
@@ -1856,6 +1869,7 @@ else if (action === 'delete-all') deleteAll();
 else if (action === 'export-csv') exportCsv();
 else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
 else if (action === 'emergency-card') SET.openEmergencyCard();
+else if (action === 'open-tools') TL.openHub();
 else if (action === 'add-vital') SET.openVitalsForm();
 else if (action === 'open-pharmacies') SET.openPharmacyList();
 else if (action === 'add-pharmacy') SET.openPharmacyForm();
