@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.7.0';
+var APP_VERSION = '1.8.0';
 var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -233,6 +233,7 @@ function save(opts) {
 state.updatedAt = new Date().toISOString();
 try {
 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+try { if (window.DawaeiPush) window.DawaeiPush.changed(); } catch (e2) {}
 return true;
 } catch (e) {
 toast('مقدرتش أحفظ البيانات. المساحة على الجهاز ممكن تكون مليانة.', { type: 'danger', duration: 6000 });
@@ -1274,6 +1275,17 @@ onAction: function () { if (!opts.test) markDose(dose.key, 'taken'); }
 });
 }
 
+function testClosedApp() {
+if (!window.DawaeiPush || !window.DawaeiPush.supported()) { toast('المتصفح ده مش بيدعم تنبيهات والتطبيق مقفول. جرّب Chrome على أندرويد أو ثبّت التطبيق.', { type: 'danger', duration: 7000 }); return; }
+function go() {
+window.DawaeiPush.testClosed(75).then(function (r) {
+if (r.ok) toast('تمام. اقفل التطبيق خالص (امسحه من الشاشات الأخيرة). التنبيه هيجيلك بعد دقيقة تقريبًا.', { type: 'success', duration: 12000 });
+else toast('معرفتش أجهز التنبيه (' + r.status + (r.detail ? ' ' + r.detail : '') + '). جرّب تاني بعد شوية.', { type: 'danger', duration: 8000 });
+});
+}
+if (Notification.permission === 'granted') go(); else requestNotifPermission().then(go);
+}
+
 function testNotification() {
 function run() {
 if (notificationsSupported() && Notification.permission === 'granted') {
@@ -1901,6 +1913,7 @@ else if (action === 'pick-tone') { var tf = $('#toneFile'); if (tf) tf.click(); 
 else if (action === 'preview-tone') playAlertTone({ force: true, repeats: 1 });
 else if (action === 'max-volume') { state.settings.volume = 1; state.settings.sound = true; save(); if (activeTab === 'settings') renderSettings(); playAlertTone({ force: true, repeats: 2 }); toast('الصوت على الآخر — 100%', { type: 'success' }); }
 else if (action === 'test-notif') testNotification();
+else if (action === 'test-closed') testClosedApp();
 else if (action === 'toggle-elderly') {
 state.settings.elderly = !state.settings.elderly;
 save(); applyElderly();
@@ -2046,6 +2059,28 @@ try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
 window.addEventListener(ev, unlockAudio, { once: true, passive: true });
 });
 
+window.DawaeiPushProvider = function (days) {
+var out = [];
+if (!state.settings.notifications) return out;
+var now = Date.now();
+var d0 = todayKey();
+for (var i = -1; i < days; i++) {
+dosesForDate(addDays(d0, i)).forEach(function (dose) {
+var when = doseDate(dose.date, dose.time).getTime();
+if (when < now - 5 * 60000 || getLog(dose)) return;
+var med = dose.med;
+out.push({ id: dose.key, t: when, title: 'وقت دوا ' + med.name, body: (med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time) });
+});
+}
+var sn = state.snoozes || {};
+Object.keys(sn).forEach(function (k) {
+if (sn[k] > now) {
+var ds = parseDoseKey(k);
+if (ds.med && !getLog(ds)) out.push({ id: 'snz|' + k + '|' + sn[k], t: sn[k], title: 'وقت دوا ' + ds.med.name, body: 'تأجيل الجرعة انتهى' });
+}
+});
+return out.slice(0, 280);
+};
 setInterval(tick, 1000);
 checkDoseNotifications();
 document.addEventListener('visibilitychange', function () {

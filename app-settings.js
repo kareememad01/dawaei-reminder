@@ -183,6 +183,7 @@ return '<button type="button" class="tone-opt' + (on ? ' is-active' : '') + '" r
 '</div>' +
 '<div class="tone-actions" style="margin-top:8px">' +
 '<button type="button" class="btn btn-ghost btn-block" data-action="test-notif">' + S.ICONS.clock + ' جرّب تنبيه كامل دلوقتي</button>' +
+'<button type="button" class="btn btn-ghost btn-block" data-action="test-closed">' + S.ICONS.bell + ' جرّب تنبيه والتطبيق مقفول</button>' +
 '</div>' +
 '<p class="field-hint">النغمة بتشتغل والتطبيق مفتوح (أو مثبت على الشاشة). صوت إشعار النظام نفسه بيتظبط من إعدادات الموبايل، مش من التطبيق. ولو نقلت بياناتك لموبايل جديد، هتختار ملفك الصوتي تاني لأنه محفوظ على الجهاز ده بس.</p>' +
 '</div></div>';

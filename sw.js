@@ -1,5 +1,5 @@
 /* دوائي — service worker: offline app shell (v1.3.0) */
-var CACHE_NAME = 'dawaei-v1.7.0';
+var CACHE_NAME = 'dawaei-v1.8.0';
 var ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ var ASSETS = [
   './pro.css',
   './app-form.js',
   './app.js',
+  './push.js',
   './drugs-1.js',
   './drugs-2.js',
   './drugs-3.js',
@@ -100,4 +101,44 @@ self.addEventListener('periodicsync', function (event) {
       tag: 'dose-periodic'
     }).catch(function () {}));
   }
+});
+
+// closed-app dose reminders: the server sends an empty push, we fetch what is due and show it
+var PUSH_SERVER = 'https://dawaei-push.kareememad12007925.workers.dev';
+self.addEventListener('push', function (event) {
+  event.waitUntil((async function () {
+    var items = [];
+    try {
+      var sub = await self.registration.pushManager.getSubscription();
+      if (sub) {
+        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint));
+        var id = Array.from(new Uint8Array(buf)).slice(0, 16).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        var res = await fetch(PUSH_SERVER + '/pending?id=' + id);
+        if (res.ok) items = (await res.json()).items || [];
+      }
+    } catch (e) {}
+    if (!items.length) items = [{ id: 'generic', title: 'وقت الدوا', body: 'افتح دوائي عشان تشوف جرعتك.' }];
+    await Promise.all(items.map(function (it) {
+      return self.registration.showNotification(it.title, {
+        body: it.body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag: 'dose-' + it.id,
+        dir: 'rtl',
+        lang: 'ar',
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [300, 150, 300, 150, 600],
+        data: { url: './' }
+      });
+    }));
+  })());
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { if ('focus' in list[i]) return list[i].focus(); }
+    return self.clients.openWindow('./');
+  }));
 });
