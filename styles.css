@@ -1271,3 +1271,22 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .vital-date { color: var(--muted); font-size: .74rem; flex: none; white-space: nowrap; }
 .vital-del { color: var(--danger); }
 .vital-seg { margin-bottom: 4px; }
+
+/* lock screen */
+.lock-screen { position: fixed; inset: 0; z-index: 9000; background: var(--bg, #fbf9f4); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.lock-inner { width: 100%; max-width: 340px; text-align: center; }
+.lock-icon { width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 20px; background: var(--emerald-tint); color: var(--emerald); display: grid; place-items: center; }
+.lock-icon svg { width: 30px; height: 30px; }
+.lock-inner h2 { font-size: 1.3rem; }
+.lock-sub { color: var(--muted); font-size: .88rem; margin: 4px 0 18px; }
+.lock-dots { display: flex; gap: 14px; justify-content: center; margin-bottom: 8px; }
+.lock-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.lock-dots i.on { background: var(--emerald); border-color: var(--emerald); }
+.lock-dots.shake { animation: lockShake 320ms ease; }
+@keyframes lockShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+.lock-error { min-height: 20px; font-size: .82rem; color: var(--danger); margin-bottom: 10px; }
+.lock-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lock-key { height: 62px; border-radius: 18px; border: 1px solid var(--line); background: var(--card, #fff); font-size: 1.4rem; font-weight: 700; color: var(--text); }
+.lock-key:active { transform: scale(.96); }
+.lock-key-ghost { font-size: 1.1rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .lock-dots.shake { animation: none; } }
