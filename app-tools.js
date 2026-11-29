@@ -24,7 +24,7 @@ window.DAWTools = function (S) {
     modal.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-tool]') : null;
       if (!t) return;
-      e.preventDefault();
+      if (t.tagName !== 'INPUT') e.preventDefault();
       handle(t.getAttribute('data-tool'), t, modal);
     });
   }
@@ -41,9 +41,10 @@ window.DAWTools = function (S) {
     ['stock', 'المخزون', 'كام يوم فاضل من كل دوا'],
     ['prof', 'أفراد العيلة', 'أدوية أكتر من شخص على نفس الجهاز']
   ];
+  var MORE = null;
   function openHub() {
     var html = head('أدوات مفيدة', 'كلها شغالة على جهازك بدون إنترنت') + '<div class="modal-body"><div class="tool-grid">' +
-      TOOLS.map(function (t) {
+      TOOLS.concat(MORE ? MORE.tiles : []).map(function (t) {
         return '<button type="button" class="tool-tile" data-tool="' + t[0] + '"><strong>' + t[1] + '</strong><span>' + t[2] + '</span></button>';
       }).join('') + '</div></div>';
     open(html, 'أدوات');
@@ -297,22 +298,21 @@ window.DAWTools = function (S) {
     return n;
   }
   function openStock() {
-    var e = ex(), st = S.getState(), rows = '';
+    var st = S.getState(), rows = '';
     st.medicines.forEach(function (m) {
       if ((m.scheduleType || 'daily') === 'prn') return;
-      var rec = e.stock[m.id] || {}, left = rec.left, per = rec.per || 1, pd = perDay(m) * per, info = '';
-      if (left != null && left !== '' && pd > 0) {
+      var pd = perDay(m), left = m.stockQty, info = '';
+      if (pd > 0) {
         var days = Math.floor(left / pd);
         info = '<span class="stock-days' + (days <= 5 ? ' low' : '') + '">فاضل حوالي ' + days + ' يوم' + (days <= 5 ? ' — اطلب علاجك من الصيدلية' : '') + '</span>';
       }
       rows += '<div class="tool-row stock-row"><div><strong>' + esc(m.name) + '</strong><br>' + info + '</div>' +
-        '<div class="stock-in"><label>المتبقي<input class="input" type="number" min="0" inputmode="decimal" dir="ltr" data-stock-left="' + esc(m.id) + '" value="' + (left == null ? '' : esc(left)) + '"></label>' +
-        '<label>في الجرعة<input class="input" type="number" min="0.25" step="0.25" inputmode="decimal" dir="ltr" data-stock-per="' + esc(m.id) + '" value="' + esc(per) + '"></label></div></div>';
+        '<div class="stock-in"><label>المتبقي (جرعات)<input class="input" type="number" min="0" inputmode="numeric" dir="ltr" data-stock-left="' + esc(m.id) + '" value="' + esc(left) + '"></label></div></div>';
     });
     if (!rows) rows = '<p class="muted small">ضيف أدويتك الأول.</p>';
-    var html = head('المخزون', 'اكتب عدد الحبوب المتبقية وهنحسب بيكفي كام يوم') + '<div class="modal-body">' + backBtn() +
+    var html = head('المخزون', 'عدد الجرعات المتبقية وبيكفي كام يوم') + '<div class="modal-body">' + backBtn() +
       '<div class="tool-list">' + rows + '</div><button type="button" class="btn btn-primary btn-block" data-tool="stock-save">حفظ</button>' +
-      '<p class="field-hint">الحساب تقريبي على حسب جدولك (مش بينزل لوحده لما تاخد الجرعة، حدّث الرقم كل فترة). مش بديل لنصيحة الصيدلي.</p></div>';
+      '<p class="field-hint">الرقم بينقص لوحده كل ما تسجل جرعة. لو الدوا نص قرص، احسب المتبقي بعدد الجرعات (قرص = جرعتين). الحساب تقريبي ومش بديل لنصيحة الصيدلي.</p></div>';
     open(html, 'مخزون');
   }
 
@@ -380,6 +380,7 @@ window.DAWTools = function (S) {
   function val(modal, id) { var el = S.$('#' + id, modal); return el ? el.value.trim() : ''; }
   function handle(tool, el, modal) {
     var e = ex(), id = el.getAttribute('data-id');
+    if (MORE && MORE.handle(tool, el, modal, id)) return;
     if (tool === 'hub') openHub();
     else if (tool === 'water') openWater();
     else if (tool === 'water-add' || tool === 'water-sub') {
@@ -425,6 +426,28 @@ window.DAWTools = function (S) {
     }
     else if (tool === 'stock-save') {
       S.$$('[data-stock-left]', modal).forEach(function (inp) {
+        var m = S.getMed(inp.getAttribute('data-stock-left')); if (m) m.stockQty = Math.max(0, Math.min(9999, Math.round(parseFloat(inp.value) || 0)));
+      });
+      S.save(); S.renderAll(); S.toast('المخزون اتحفظ', { type: 'success' }); openStock();
+    }
+    else if (tool === 'prof') openProfiles();
+    else if (tool === 'prof-switch') { var pf = profiles().filter(function (p) { return p.id === id; })[0]; if (pf) switchTo(pf.key); }
+    else if (tool === 'prof-add') {
+      var nm = val(modal, 'pf-name'); if (!nm) { S.toast('اكتب الاسم', { type: 'danger' }); return; }
+      var l = profiles(), np = { id: 'p' + Date.now().toString(36), name: nm.slice(0, 30), key: '' };
+      np.key = DEFAULT_KEY + '_' + np.id; l.push(np); saveProfiles(l);
+      try { localStorage.setItem(np.key, JSON.stringify({ schemaVersion: 2, medicines: [], logs: [], onboardingDone: true })); } catch (er) {}
+      switchTo(np.key);
+    }
+    else if (tool === 'prof-del') {
+      var l2 = profiles(), tg = l2.filter(function (p) { return p.id === id; })[0];
+      if (tg && tg.key !== activeKey() && window.confirm('تمسح ' + tg.name + ' وكل أدويته؟')) {
+        try { localStorage.removeItem(tg.key); } catch (er2) {}
+        saveProfiles(l2.filter(function (p) { return p.id !== id; })); openProfiles();
+      }
+    }
+    else if (tool === 'stock-save') {
+      S.$$('[data-stock-left]', modal).forEach(function (inp) {
         var mid = inp.getAttribute('data-stock-left'), perEl = S.$('[data-stock-per="' + mid + '"]', modal), v = inp.value.trim();
         if (v === '') { delete e.stock[mid]; return; }
         e.stock[mid] = { left: Math.max(0, Math.min(9999, parseFloat(v) || 0)), per: Math.max(0.25, Math.min(20, parseFloat(perEl && perEl.value) || 1)) };
@@ -444,5 +467,7 @@ window.DAWTools = function (S) {
     }
   }
 
-  return { groupBarHtml: groupBarHtml, takeGroup: takeGroup, qrMatrix: qrMatrix, utf8: utf8, openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
+  var H = { ex: ex, head: head, backBtn: backBtn, open: open, esc: esc, waLink: waLink, val: val };
+  if (window.DAWMore) MORE = window.DAWMore(S, H);
+  return { badgesHtml: function (m) { return MORE ? MORE.badgesHtml(m) : ''; }, vibe: function () { return MORE ? MORE.vibe() : undefined; }, bigAlert: function (a, b, c, d) { if (MORE) MORE.bigAlert(a, b, c, d); }, groupBarHtml: groupBarHtml, takeGroup: takeGroup, qrMatrix: qrMatrix, utf8: utf8, openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
 };
