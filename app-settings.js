@@ -238,7 +238,7 @@ var waSchedule = 'جدول أدويتي:\n' + (S.getState().medicines.length
 : 'لسه مفيش أدوية مسجلة.');
 html += '<div class="settings-group"><h2>مشاركة</h2><div class="card">' +
 '<a class="btn btn-ghost btn-block" href="https://wa.me/?text=' + encodeURIComponent(waSchedule) + '" target="_blank" rel="noopener">' + S.ICONS.whatsapp + ' ابعت جدول الأدوية على واتساب</a>' +
-'<p class="field-hint">بيفتح واتساب برسالة جاهزة، وانت تختار الشخص. التطبيق نفسه مش بيبعت حاجة ولا بيكلم أي سيرفر.</p></div></div>';
+'<p class="field-hint">بيفتح واتساب برسالة جاهزة، وانت تختار الشخص. التطبيق نفسه مش بيبعت الرسالة، إنت اللي بتبعتها.</p></div></div>';
 
 html += '<div class="settings-group"><h2>قفل بكود</h2><div class="card">' +
 (pinSet()
@@ -257,7 +257,7 @@ html += '<div class="settings-group"><h2>منطقة الخطر</h2><div class="c
 
 html += '<div class="settings-group"><h2>عن التطبيق</h2><div class="card">' +
 '<div class="about"><strong>دوائي</strong> — نسخة ' + S.APP_VERSION + '<br>' +
-'تطبيق تذكير أدوية بسيط: جدول جرعات، تنبيهات، متابعة التزام، ونسخة احتياطية. كل البيانات محفوظة على جهازك في متصفحك بس، ومفيش حسابات ولا سيرفرات ولا تتبع.</div>' +
+'تطبيق تذكير أدوية بسيط: جدول جرعات، تنبيهات، متابعة التزام، ونسخة احتياطية. كل البيانات محفوظة على جهازك في متصفحك، ومفيش حسابات ولا تتبع. السيرفر الوحيد هو سيرفر التنبيهات الاختياري للتنبيه والتطبيق مقفول.</div>' +
 '<div class="credit">فكرة وإشراف: كريم عماد</div>' +
 '<a class="btn btn-whatsapp btn-block" style="margin-top:10px" href="https://wa.me/' + S.SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، عندي سؤال/مشكلة في تطبيق دوائي') + '" target="_blank" rel="noopener">' + S.ICONS.whatsapp + ' للدعم والمشاكل: تواصل واتساب</a>' +
 '<div class="support-num" style="margin-top:10px">' +
@@ -753,7 +753,7 @@ return '<div class="modal-head"><div><h2>صيدلياتي</h2><p>أرقام ال
 (list.length ? '<div class="pharmacy-list">' + list.map(pharmacyRowHtml).join('') + '</div>'
 : '<p class="muted small">لسه مفيش صيدليات. ضيف صيدليتك المعتادة ورقمها، وهتلاقيها هنا في أي وقت.</p>') +
 '<button type="button" class="btn btn-primary btn-block" data-action="add-pharmacy">' + S.ICONS.plus + ' أضف صيدلية</button>' +
-'<p class="field-hint">الأرقام محفوظة على جهازك بس، والتطبيق مش بيكلم أي سيرفر.</p>' +
+'<p class="field-hint">الأرقام محفوظة على جهازك بس.</p>' +
 '</div>';
 }
 

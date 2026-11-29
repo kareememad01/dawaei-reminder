@@ -54,7 +54,7 @@ var t = Date.now() + (seconds || 75) * 1000;
 return sync(true, [{ id: 'test|' + t, t: t, title: 'تجربة دوائي', body: 'التنبيه وصل والتطبيق مقفول. كده هتوصلك جرعاتك في ميعادها.' }]).then(function (ok) { return { ok: ok, status: P.status, detail: P.detail }; });
 }
 
-/* ---------- شاشة الموافقة الكبيرة (v1.11.0): ضغطة واحدة تفعّل التنبيهات ---------- */
+/* ---------- شاشة الموافقة الكبيرة (v1.11.1): ضغطة واحدة تفعّل التنبيهات ---------- */
 function gate() {
 var ov = document.getElementById('pushGate'); if (ov) return ov;
 ov = document.createElement('div'); ov.id = 'pushGate'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.dir = 'rtl';

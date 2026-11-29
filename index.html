@@ -16,10 +16,19 @@
 <meta property="og:description" content="جدول الجرعات والتنبيهات ومتابعة الالتزام. بياناتك على جهازك فقط، بدون حساب ولا إنترنت.">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="./styles.css?v=1.11.0">
-<link rel="stylesheet" href="./pro.css?v=1.11.0">
+<link rel="stylesheet" href="./styles.css?v=1.11.1">
+<link rel="stylesheet" href="./pro.css?v=1.11.1">
 </head>
 <body>
+<div id="splash" aria-hidden="true" dir="rtl" style="position:fixed;inset:0;z-index:100000;background:#F7F5EF;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease">
+  <img src="./icon-192.png" width="112" height="112" alt="" style="border-radius:26px;box-shadow:0 10px 30px rgba(11,107,79,.25);animation:splashPop .6s ease both">
+  <div style="margin-top:18px;font-size:34px;font-weight:800;color:#0B6B4F;font-family:inherit">دوائي</div>
+  <div style="margin-top:6px;font-size:15px;color:#5a6b63;font-family:inherit">تذكير الأدوية</div>
+  <div style="position:absolute;bottom:28px;font-size:13px;color:#7d8c85;font-family:inherit">فكرة وإشراف: كريم عماد</div>
+</div>
+<style>@keyframes splashPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}@media (prefers-reduced-motion:reduce){#splash img{animation:none!important}#splash{transition:none!important}}</style>
+<script>(function(){var s=document.getElementById('splash');if(!s)return;var done=false;function hide(){if(done)return;done=true;s.style.opacity='0';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},380);}window.addEventListener('load',function(){setTimeout(hide,350);});setTimeout(hide,2500);})();</script>
+
 
 <div class="app-shell" id="appShell">
 
@@ -163,7 +172,7 @@
           <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="46" opacity=".25"/><path d="M60 34l20 8v16c0 16-9 26-20 30-11-4-20-14-20-30V42z"/><path d="M51 61l7 7 13-14"/></svg>
         </div>
         <h2>بياناتك على جهازك</h2>
-        <p>مفيش حساب ولا سيرفر ولا إنترنت. كل حاجة بتتخزن على الموبايل بتاعك، وتقدر تعمل نسخة احتياطية في أي وقت.</p>
+        <p>مفيش حساب. كل بياناتك بتتخزن على الموبايل بتاعك، والتطبيق بيشتغل من غير إنترنت، وتقدر تعمل نسخة احتياطية في أي وقت.</p>
       </article>
       <article class="onboarding-slide" data-slide="2">
         <div class="onboarding-art" aria-hidden="true">
@@ -195,18 +204,18 @@
   <div class="noscript">التطبيق محتاج JavaScript شغّال في المتصفح عشان يشتغل.</div>
 </noscript>
 
-<script src="./icons.js?v=1.11.0"></script>
-<script src="./app-extra.js?v=1.11.0"></script>
-<script src="./app-settings.js?v=1.11.0"></script>
-<script src="./app-aid.js?v=1.11.0"></script>
-<script src="./app-pro.js?v=1.11.0"></script>
-<script src="./app-pro2.js?v=1.11.0"></script>
-<script src="./app-pro3.js?v=1.11.0"></script>
-<script src="./app-pro4.js?v=1.11.0"></script>
-<script src="./app-more.js?v=1.11.0"></script>
-<script src="./app-tools.js?v=1.11.0"></script>
-<script src="./app-form.js?v=1.11.0"></script>
-<script src="./push.js?v=1.11.0"></script>
-<script src="./app.js?v=1.11.0"></script>
+<script src="./icons.js?v=1.11.1"></script>
+<script src="./app-extra.js?v=1.11.1"></script>
+<script src="./app-settings.js?v=1.11.1"></script>
+<script src="./app-aid.js?v=1.11.1"></script>
+<script src="./app-pro.js?v=1.11.1"></script>
+<script src="./app-pro2.js?v=1.11.1"></script>
+<script src="./app-pro3.js?v=1.11.1"></script>
+<script src="./app-pro4.js?v=1.11.1"></script>
+<script src="./app-more.js?v=1.11.1"></script>
+<script src="./app-tools.js?v=1.11.1"></script>
+<script src="./app-form.js?v=1.11.1"></script>
+<script src="./push.js?v=1.11.1"></script>
+<script src="./app.js?v=1.11.1"></script>
 </body>
 </html>
