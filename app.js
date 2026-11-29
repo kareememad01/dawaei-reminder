@@ -106,6 +106,7 @@ settings: { theme: prefersDark ? 'dark' : 'light', sound: true, notifications: t
 onboardingDone: false,
 lastBackupAt: null,
 snoozes: {},
+profile: { name: '', blood: '', allergies: '', conditions: '', contactName: '', contactPhone: '' },
 createdAt: new Date().toISOString(),
 updatedAt: new Date().toISOString()
 };
@@ -177,6 +178,11 @@ speak: s.speak === true
 onboardingDone: !!raw.onboardingDone,
 lastBackupAt: typeof raw.lastBackupAt === 'string' ? raw.lastBackupAt : null,
 snoozes: raw.snoozes && typeof raw.snoozes === 'object' ? raw.snoozes : {},
+profile: (function (pr) {
+pr = pr && typeof pr === 'object' ? pr : {};
+function txt(v, n) { return typeof v === 'string' ? v.slice(0, n || 120) : ''; }
+return { name: txt(pr.name), blood: txt(pr.blood, 8), allergies: txt(pr.allergies, 300), conditions: txt(pr.conditions, 300), contactName: txt(pr.contactName), contactPhone: txt(pr.contactPhone, 24) };
+})(raw.profile),
 createdAt: raw.createdAt || base.createdAt,
 updatedAt: raw.updatedAt || base.updatedAt,
 migratedFrom: raw.migratedFrom || null
@@ -1051,6 +1057,7 @@ var SET = window.DAWSettings({
   ICONS: ICONS, TONES: TONES, APP_VERSION: APP_VERSION, SUPPORT_WA: SUPPORT_WA,
   hydratePhotos: function (r) { return EX.hydratePhotos(r); }, notifiedKeys: function () { return notifiedKeys; },
   getState: function () { return state; },
+  showModal: function (h, o) { return showModal(h, o); }, closeModal: function () { return closeModal(); },
   getActiveTab: function () { return activeTab; },
   getDeferredPrompt: function () { return deferredPrompt; },
   applyElderly: function () { return EX.applyElderly(); },
@@ -1826,6 +1833,7 @@ else if (action === 'import') { var f = $('#importFile'); if (f) f.click(); }
 else if (action === 'delete-all') deleteAll();
 else if (action === 'export-csv') exportCsv();
 else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
+else if (action === 'emergency-card') SET.openEmergencyCard();
 else if (action === 'transfer') openTransfer();
 else if (action === 'share-backup') shareBackup();
 else if (action === 'print') printSchedule();
