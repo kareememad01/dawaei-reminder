@@ -1260,3 +1260,14 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .ec-meds { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .ec-meds li { display: flex; flex-direction: column; font-size: .86rem; line-height: 1.45; }
 .ec-meds li span { color: var(--muted); font-size: .8rem; }
+
+/* vitals */
+.vitals-card .card-title { margin-bottom: 10px; }
+.vital-spark { width: 100%; height: 54px; display: block; margin: 4px 0 10px; }
+.vital-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .88rem; }
+.vital-row:first-of-type { border-top: 0; }
+.vital-type { color: var(--muted); min-width: 66px; font-size: .8rem; }
+.vital-val { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vital-date { color: var(--muted); font-size: .76rem; }
+.vital-del { color: var(--danger); }
+.vital-seg { margin-bottom: 4px; }
