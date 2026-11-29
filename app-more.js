@@ -523,7 +523,7 @@ window.DAWMore = function (S, H) {
     ['comfort', 'تباين واهتزاز', 'تباين عالي، اهتزاز، شاشة تنبيه كبيرة']
   ];
   var AID = window.DAWAid ? window.DAWAid(S, H) : null;
-  var PROS = [window.DAWPro, window.DAWPro2, window.DAWPro3].filter(Boolean).map(function (f) { return f(S, H); });
+  var PROS = [window.DAWPro, window.DAWPro2, window.DAWPro3, window.DAWPro4].filter(Boolean).map(function (f) { return f(S, H); });
   function proTiles() { var o = []; PROS.forEach(function (p) { o = o.concat(p.tiles || []); }); return o; }
   function decorateHub(m) { PROS.forEach(function (p) { if (p.decorateHub) p.decorateHub(m); }); }
   function handle(tool, el, modal, id) {

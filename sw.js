@@ -1,5 +1,5 @@
 /* دوائي — service worker: offline app shell (v1.3.0) */
-var CACHE_NAME = 'dawaei-v1.9.0';
+var CACHE_NAME = 'dawaei-v1.10.0';
 var ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ var ASSETS = [
   './app-pro.js',
   './app-pro2.js',
   './app-pro3.js',
+  './app-pro4.js',
   './pro.css',
   './app-form.js',
   './app.js',
