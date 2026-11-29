@@ -189,7 +189,7 @@ window.DAWAid = function (S, H) {
 
   function listView() {
     var tiles = CASES.map(function (c) {
-      return '<button type="button" class="tool-tile aid-t" data-tool="aid-case" data-id="' + c.id + '"><span style="font-size:1.6rem;opacity:1">' + c.ic + '</span><span style="opacity:1"><strong>' + esc(c.t) + '</strong><br><small style="opacity:.7">' + esc(c.sub) + '</small></span></button>';
+      return '<button type="button" class="tool-tile" data-tool="aid-case" data-id="' + c.id + '"><strong>' + esc(c.t) + '</strong><span>' + esc(c.sub) + '</span></button>';
     }).join('');
     open(head('الإسعافات الأولية', 'خطوات بسيطة بالصور وبدون إنترنت') + '<div class="modal-body">' + backBtn() +
       '<div class="aid-hero"><strong>في أي خطر على الحياة: اتصل بالإسعاف 123 الأول.</strong>' +
