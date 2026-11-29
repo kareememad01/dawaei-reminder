@@ -1326,3 +1326,5 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .qr-box{background:#fff;border-radius:16px;padding:8px;margin:12px auto;max-width:300px}.qr-svg{display:block;width:100%;height:auto}
 .stock-row{flex-wrap:wrap}.stock-in{display:flex;gap:8px}.stock-in label{display:flex;flex-direction:column;font-size:.75rem;gap:2px}.stock-in .input{width:78px;padding:6px}
 .stock-days{font-size:.8rem}.stock-days.low{color:#c0392b;font-weight:700}
+.group-bar{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.prof-badge{position:fixed;top:8px;inset-inline-start:8px;z-index:50;padding:4px 10px;border-radius:999px;border:0;background:#0f766e;color:#fff;font:inherit;font-size:.75rem;cursor:pointer}
