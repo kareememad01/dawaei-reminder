@@ -225,6 +225,11 @@ html += '<div class="settings-group"><h2>بيانات تجريبية</h2><div cl
 '<p class="field-hint">3 أدوية بمواعيد وسجل أسبوع، عشان تشوف التطبيق شغال. تقدر تمسحها في أي وقت.</p>') +
 '</div></div>';
 
+html += '<div class="settings-group"><h2>بطاقة الطوارئ</h2><div class="card">' +
+'<p class="muted small" style="margin-bottom:10px">بطاقة تطلع في ثانية لو حد احتاج يعرف أدويتك أو يكلم حد عنك — تنفع تتطبع أو تتحفظ PDF وتتحط في المحفظة.</p>' +
+'<button type="button" class="btn btn-primary btn-block" data-action="emergency-card">' + S.ICONS.shield + ' افتح بطاقة الطوارئ</button>' +
+'<p class="field-hint">فصيلة الدم والحساسية وجهة الاتصال في الطوارئ بتتكتب مرة واحدة وتفضل محفوظة على جهازك.</p></div></div>';
+
 var waSchedule = 'جدول أدويتي:\n' + (S.getState().medicines.length
 ? S.getState().medicines.map(function (m) { return '• ' + m.name + ' — ' + S.medDoseText(m) + ' — ' + m.times.map(function(t){return S.fmtTime(t);}).join(' / '); }).join('\n')
 : 'لسه مفيش أدوية مسجلة.');
@@ -332,10 +337,100 @@ return '<div class="setting-row"><span class="txt"><strong>' + S.escapeHtml(titl
 }
 
 
+function ecValue(id, val, ph) {
+return '<div class="field"><label for="' + id + '">' + S.escapeHtml(ph) + '</label>' +
+'<input class="input" id="' + id + '" value="' + S.escapeHtml(val || '') + '" autocomplete="off"></div>';
+}
+
+function emergencyCardHtml() {
+var pr = S.getState().profile || {};
+var meds = S.getState().medicines.filter(function (m) { return m.active; });
+var medsHtml = meds.length
+? meds.map(function (m) {
+return '<li><strong>' + S.escapeHtml(m.name) + '</strong><span>' + S.escapeHtml(S.medDoseText(m)) + ' — ' + m.times.map(function (t) { return S.fmtTime(t); }).join(' / ') + '</span></li>';
+}).join('')
+: '<li class="muted">مفيش أدوية مسجلة.</li>';
+return '<div class="modal-head"><div><h2>بطاقة الطوارئ</h2><p>اللي أي حد محتاج يعرفه لو حصل حاجة — دقيقة وتكون جاهزة.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body">' +
+ecValue('ec-name', pr.name, 'الاسم') +
+ecValue('ec-blood', pr.blood, 'فصيلة الدم') +
+ecValue('ec-allergies', pr.allergies, 'حساسية من إيه؟') +
+ecValue('ec-conditions', pr.conditions, 'أمراض مزمنة / ملاحظات مهمة') +
+ecValue('ec-cname', pr.contactName, 'اسم شخص للطوارئ') +
+ecValue('ec-cphone', pr.contactPhone, 'رقم شخص للطوارئ') +
+'<div class="ec-preview"><strong>الأدوية الحالية (' + meds.length + ')</strong><ul class="ec-meds">' + medsHtml + '</ul></div>' +
+'<p class="field-hint">البطاقة بتتحفظ على جهازك بس. الطباعة بتطلع نسخة نظيفة تنفع تتطبع أو تتحفظ PDF.</p>' +
+'</div>' +
+'<div class="modal-foot"><button type="button" class="btn btn-primary" id="ec-print">اطبع / احفظ PDF</button>' +
+'<button type="button" class="btn btn-ghost" id="ec-save">حفظ</button></div>';
+}
+
+function emergencyPrintHtml() {
+var pr = S.getState().profile || {};
+var meds = S.getState().medicines.filter(function (m) { return m.active; });
+function row(label, val) {
+return '<tr><th>' + label + '</th><td>' + (val ? S.escapeHtml(val) : '—') + '</td></tr>';
+}
+var rows = meds.map(function (m) {
+return '<tr><td>' + S.escapeHtml(m.name) + '</td><td>' + S.escapeHtml(S.medDoseText(m)) + '</td><td>' + m.times.map(function (t) { return S.fmtTime(t); }).join(' / ') + '</td></tr>';
+}).join('');
+return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>بطاقة الطوارئ — دوائي</title>' +
+'<style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#111;padding:28px;max-width:720px;margin:auto}' +
+'h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:22px 0 8px;color:#0f766e}' +
+'.sub{color:#666;font-size:12px;margin-bottom:18px}' +
+'table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #ddd;padding:8px;text-align:right;vertical-align:top}' +
+'th{background:#f3f6f5;width:38%;font-weight:600}table.meds th{width:auto}' +
+'footer{margin-top:26px;font-size:11px;color:#777;border-top:1px solid #eee;padding-top:10px}</style></head><body>' +
+'<h1>بطاقة الطوارئ</h1><div class="sub">دوائي — ' + new Date().toLocaleDateString('ar-EG') + '</div>' +
+'<table>' + row('الاسم', pr.name) + row('فصيلة الدم', pr.blood) + row('حساسية', pr.allergies) +
+row('أمراض مزمنة', pr.conditions) + row('شخص للطوارئ', pr.contactName) + row('رقم الطوارئ', pr.contactPhone) + '</table>' +
+'<h2>الأدوية الحالية</h2>' +
+(meds.length ? '<table class="meds"><thead><tr><th>الدوا</th><th>الجرعة</th><th>المواعيد</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p>مفيش أدوية مسجلة.</p>') +
+'<footer>التطبيق للتذكير والتسجيل فقط، ومش بديل عن استشارة الطبيب أو الصيدلي.</footer></body></html>';
+}
+
+function printEmergencyCard() {
+var f = document.createElement('iframe');
+f.setAttribute('aria-hidden', 'true');
+f.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;height:1000px;border:0';
+document.body.appendChild(f);
+try {
+var d = f.contentDocument;
+d.open(); d.write(emergencyPrintHtml()); d.close();
+setTimeout(function () {
+try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { S.toast('الطباعة مش متاحة على الجهاز ده', { type: 'danger' }); }
+setTimeout(function () { f.remove(); }, 2000);
+}, 300);
+} catch (e) { f.remove(); S.toast('الطباعة مش متاحة على الجهاز ده', { type: 'danger' }); }
+}
+
+function openEmergencyCard() {
+var modal = S.showModal(emergencyCardHtml(), { label: 'بطاقة الطوارئ' });
+if (!modal) return;
+function grab(id) { var el = S.$('#' + id); return el ? el.value.trim() : ''; }
+var saveBtn = S.$('#ec-save', modal);
+if (saveBtn) saveBtn.addEventListener('click', function () {
+var st = S.getState();
+st.profile = { name: grab('ec-name'), blood: grab('ec-blood'), allergies: grab('ec-allergies'), conditions: grab('ec-conditions'), contactName: grab('ec-cname'), contactPhone: grab('ec-cphone') };
+S.save();
+S.toast('بطاقة الطوارئ اتحفظت', { type: 'success' });
+S.closeModal();
+});
+var printBtn = S.$('#ec-print', modal);
+if (printBtn) printBtn.addEventListener('click', function () {
+var st = S.getState();
+st.profile = { name: grab('ec-name'), blood: grab('ec-blood'), allergies: grab('ec-allergies'), conditions: grab('ec-conditions'), contactName: grab('ec-cname'), contactPhone: grab('ec-cphone') };
+S.save();
+printEmergencyCard();
+});
+}
+
   return {
     chartHtml: chartHtml,
     loadNotified: loadNotified,
     renderHistory: renderHistory,
+    openEmergencyCard: openEmergencyCard,
     renderSettings: renderSettings,
     saveNotified: saveNotified,
     settingSwitch: settingSwitch,
