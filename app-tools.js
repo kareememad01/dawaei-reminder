@@ -133,11 +133,12 @@ window.DAWTools = function (S) {
     var opts = '<option value="">عام (مش دوا معين)</option>' + st.medicines.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('');
     var list = e.notes.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var rows = list.length ? list.map(function (n) {
-      return '<div class="tool-row note-row"><div><strong>' + esc(n.date) + (n.medName ? ' · ' + esc(n.medName) : '') + '</strong><br><span>' + esc(n.text) + '</span></div>' +
+      return '<div class="tool-row note-row"><div><strong>' + esc(n.date) + (n.medName ? ' · ' + esc(n.medName) : '') + (n.doseTime ? ' (جرعة ' + esc(S.fmtTime(n.doseTime)) + ')' : '') + '</strong><br><span>' + esc(n.text) + '</span></div>' +
         '<button type="button" class="btn btn-danger-ghost btn-sm" data-tool="note-del" data-id="' + esc(n.id) + '" aria-label="امسح الملاحظة">' + S.ICONS.trash + '</button></div>';
     }).join('') : '<p class="muted small">لسه مفيش ملاحظات.</p>';
     var html = head('ملاحظات الأعراض', 'اكتب اللي حسّيت بيه عشان تحكيه لدكتورك') + '<div class="modal-body">' + backBtn() +
       '<div class="field"><label for="nt-med">متعلقة بدوا؟</label><select class="input" id="nt-med">' + opts + '</select></div>' +
+      '<div class="field"><label for="nt-dose">مرتبطة بجرعة النهاردة؟</label><select class="input" id="nt-dose"><option value="">لا</option>' + S.dosesForDate(S.todayKey()).map(function (d) { return '<option value="' + esc(d.medicineId + '|' + d.time) + '">' + esc(d.med.name + ' ' + S.fmtTime(d.time)) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="nt-text">الملاحظة</label><textarea class="input" id="nt-text" rows="3" maxlength="300" placeholder="مثلاً: دوخة بعد الجرعة بساعة"></textarea></div>' +
       '<button type="button" class="btn btn-primary btn-block" data-tool="note-add">حفظ الملاحظة</button>' +
       '<div class="tool-list">' + rows + '</div>' +
@@ -151,10 +152,10 @@ window.DAWTools = function (S) {
     var d = a.date.replace(/-/g, ''), t = (a.time || '09:00').replace(':', '') + '00';
     var now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dawaei//appt//AR', 'BEGIN:VEVENT', 'UID:' + a.id + '@dawaei', 'DTSTAMP:' + now,
-      'DTSTART:' + d + 'T' + t, 'DURATION:PT1H', 'SUMMARY:' + icsEscape(a.title), 'LOCATION:' + icsEscape(a.place || ''),
+      'DTSTART:' + d + 'T' + t, 'DURATION:PT1H'].concat(a.repeat ? ['RRULE:FREQ=MONTHLY;INTERVAL=' + a.repeat] : [], [ 'SUMMARY:' + icsEscape(a.title), 'LOCATION:' + icsEscape(a.place || ''),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(a.title), 'TRIGGER:-P1D', 'END:VALARM',
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(a.title), 'TRIGGER:-PT1H', 'END:VALARM',
-      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'END:VEVENT', 'END:VCALENDAR']).join('\r\n');
   }
   function downloadText(name, text, mime) {
     var blob = new Blob([text], { type: mime });
@@ -167,7 +168,7 @@ window.DAWTools = function (S) {
     var list = e.appts.slice().sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
     var rows = list.length ? list.map(function (a) {
       var past = a.date < today;
-      return '<div class="tool-row note-row' + (past ? ' past' : '') + '"><div><strong>' + esc(a.title) + '</strong><br><span>' + esc(a.date) + ' · ' + esc(S.fmtTime(a.time || '09:00')) + (a.place ? ' · ' + esc(a.place) : '') + (past ? ' (فات)' : '') + '</span></div>' +
+      return '<div class="tool-row note-row' + (past ? ' past' : '') + '"><div><strong>' + esc(a.title) + '</strong><br><span>' + esc(a.date) + ' · ' + esc(S.fmtTime(a.time || '09:00')) + (a.place ? ' · ' + esc(a.place) : '') + (a.repeat ? ' · يتكرر كل ' + a.repeat + ' شهر' : '') + (past && !a.repeat ? ' (فات)' : '') + '</span></div>' +
         '<div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-tool="appt-ics" data-id="' + esc(a.id) + '">تذكير .ics</button>' +
         '<button type="button" class="btn btn-danger-ghost btn-sm" data-tool="appt-del" data-id="' + esc(a.id) + '" aria-label="امسح الميعاد">' + S.ICONS.trash + '</button></div></div>';
     }).join('') : '<p class="muted small">لسه مفيش مواعيد.</p>';
@@ -175,6 +176,7 @@ window.DAWTools = function (S) {
       '<div class="field"><label for="ap-title">الميعاد</label><input class="input" id="ap-title" type="text" maxlength="80" placeholder="مثلاً: دكتور القلب"></div>' +
       '<div class="two-col"><div class="field"><label for="ap-date">التاريخ</label><input class="input" id="ap-date" type="date" dir="ltr" value="' + today + '"></div>' +
       '<div class="field"><label for="ap-time">الوقت</label><input class="input" id="ap-time" type="time" dir="ltr" value="09:00"></div></div>' +
+      '<div class="field"><label for="ap-rep">تكرار (للتحاليل الدورية)</label><select class="input" id="ap-rep"><option value="">مرة واحدة</option><option value="1">كل شهر</option><option value="3">كل 3 شهور</option><option value="6">كل 6 شهور</option><option value="12">كل سنة</option></select></div>' +
       '<div class="field"><label for="ap-place">المكان</label><input class="input" id="ap-place" type="text" maxlength="80"></div>' +
       '<button type="button" class="btn btn-primary btn-block" data-tool="appt-add">أضف الميعاد</button>' +
       '<div class="tool-list">' + rows + '</div>' +
@@ -400,8 +402,10 @@ window.DAWTools = function (S) {
     else if (tool === 'note-add') {
       var text = val(modal, 'nt-text');
       if (!text) { S.toast('اكتب الملاحظة الأول', { type: 'danger' }); return; }
+      var dsel = val(modal, 'nt-dose'), dparts = dsel ? dsel.split('|') : [];
+      if (dparts.length === 2 && !val(modal, 'nt-med')) modal.querySelector('#nt-med').value = dparts[0];
       var mid = val(modal, 'nt-med'), med = S.getState().medicines.filter(function (m) { return m.id === mid; })[0];
-      e.notes.unshift({ id: 'n' + Date.now().toString(36), date: S.todayKey(), medId: mid, medName: med ? med.name : '', text: text.slice(0, 300) });
+      e.notes.unshift({ id: 'n' + Date.now().toString(36), date: S.todayKey(), medId: mid, medName: med ? med.name : '', doseTime: dparts[1] || '', text: text.slice(0, 300) });
       e.notes = e.notes.slice(0, 300); S.save(); S.toast('الملاحظة اتحفظت', { type: 'success' }); openNotes();
     }
     else if (tool === 'note-del') { e.notes = e.notes.filter(function (n) { return n.id !== id; }); S.save(); openNotes(); }
@@ -457,7 +461,7 @@ window.DAWTools = function (S) {
     else if (tool === 'appt-add') {
       var title = val(modal, 'ap-title'), date = val(modal, 'ap-date');
       if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { S.toast('اكتب اسم الميعاد وتاريخه', { type: 'danger' }); return; }
-      e.appts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), date: date, time: val(modal, 'ap-time') || '09:00', place: val(modal, 'ap-place').slice(0, 80) });
+      e.appts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), date: date, time: val(modal, 'ap-time') || '09:00', place: val(modal, 'ap-place').slice(0, 80), repeat: parseInt(val(modal, 'ap-rep'), 10) || 0 });
       e.appts = e.appts.slice(-200); S.save(); S.toast('الميعاد اتضاف', { type: 'success' }); openAppts();
     }
     else if (tool === 'appt-del') { e.appts = e.appts.filter(function (a) { return a.id !== id; }); S.save(); openAppts(); }
