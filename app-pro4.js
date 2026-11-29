@@ -31,7 +31,9 @@ window.DAWPro4 = function (S, H) {
     ['p4-frac', 'حاسبة نص القرص', 'الدوا هيكفّي كام يوم لو بتقسم الأقراص'],
     ['p4-shift', 'تغيير الميعاد مع السفر', 'احسب مواعيد الجرعات بفرق توقيت'],
     ['p4-file', 'ملفي الصحي كامل', 'كل سجلاتك في نص واحد للنسخ أو واتساب'],
-    ['p4-bk', 'تذكير النسخة الاحتياطية', 'آخر نسخة واحفظ نسخة جديدة']];
+    ['p4-bk', 'تذكير النسخة الاحتياطية', 'آخر نسخة واحفظ نسخة جديدة'],
+    ['p4-rep', 'تكرار التنبيه', 'التنبيه يتكرر لحد ما تضغط خدت'],
+    ['p4-gate', 'تفعيل التنبيهات', 'شاشة التفعيل بضغطة واحدة']];
 
   function fieldHtml(key, f) {
     var id = 'p4f-' + f[0], ph = typeof f[3] === 'string' ? f[3] : '';
@@ -132,6 +134,17 @@ window.DAWPro4 = function (S, H) {
       '<pre class="pro-p" style="white-space:pre-wrap;direction:rtl;text-align:right">' + esc(t) + '</pre>' +
       '<div class="btn-row"><button type="button" class="btn btn-primary" data-tool="p4-copy">انسخ</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="' + H.waLink(t) + '">ابعت واتساب</a></div></div>', 'ملف');
   }
+
+  function repGet() { try { var r = JSON.parse(localStorage.getItem('dawaei_repeat') || 'null'); if (r && r.n >= 0) return r; } catch (e) {} return { n: 3, min: 5 }; }
+  function openRep() {
+    var r = repGet();
+    function opt(v, cur, lab) { return '<option value="' + v + '"' + (v == cur ? ' selected' : '') + '>' + lab + '</option>'; }
+    open(head('تكرار التنبيه', 'لو ماخدتش الدوا، التنبيه يرجع يرن') + '<div class="modal-body">' + '<button type="button" class="btn btn-ghost btn-sm" data-tool="hub">‹ الأدوات</button>' +
+      '<div class="field"><label for="p4-rn">عدد مرات التكرار</label><select class="input" id="p4-rn">' + opt(0, r.n, 'من غير تكرار') + opt(1, r.n, 'مرة') + opt(2, r.n, 'مرتين') + opt(3, r.n, '3 مرات') + opt(4, r.n, '4 مرات') + opt(5, r.n, '5 مرات') + '</select></div>' +
+      '<div class="field"><label for="p4-rm">كل كام دقيقة</label><select class="input" id="p4-rm">' + opt(3, r.min, '3 دقايق') + opt(5, r.min, '5 دقايق') + opt(10, r.min, '10 دقايق') + opt(15, r.min, '15 دقيقة') + '</select></div>' +
+      '<button type="button" class="btn btn-primary btn-block" data-tool="p4-rep-save">احفظ</button>' +
+      '<p class="field-hint">التكرار بيوقف أول ما تفتح التطبيق وتضغط «خدت» والنت شغال. من غير نت التكرار هيكمل.</p></div>', 'تكرار');
+  }
   function openBk() {
     var d = D(), last = d.lastBackup, msg = last ? 'آخر نسخة: ' + last + ' (من ' + days(last, today()) + ' يوم)' : 'لسه معملتش نسخة احتياطية.';
     open(head('تذكير النسخة الاحتياطية', 'عشان بياناتك ما تضيعش لو الموبايل اتغير') + '<div class="modal-body">' + '<button type="button" class="btn btn-ghost btn-sm" data-tool="hub">‹ الأدوات</button>' +
@@ -161,6 +174,9 @@ window.DAWPro4 = function (S, H) {
       case 'p4-file': openFile(); return true;
       case 'p4-copy': try { navigator.clipboard.writeText(fileText()).then(function () { S.toast('اتنسخ', { type: 'success' }); }, function () { S.toast('مقدرتش أنسخ', { type: 'danger' }); }); } catch (e) { S.toast('مقدرتش أنسخ', { type: 'danger' }); } return true;
       case 'p4-bk': openBk(); return true;
+      case 'p4-rep': openRep(); return true;
+      case 'p4-rep-save': try { localStorage.setItem('dawaei_repeat', JSON.stringify({ n: +modal.querySelector('#p4-rn').value, min: +modal.querySelector('#p4-rm').value })); if (window.DawaeiPush) window.DawaeiPush.sync(true); } catch (e) {} S.toast('اتحفظ', { type: 'success' }); openRep(); return true;
+      case 'p4-gate': if (window.DawaeiPushGate) { try { localStorage.removeItem('dawaei_gate'); } catch (e) {} var mm = document.querySelector('.modal-close'); if (mm) mm.click(); window.DawaeiPushGate.show(); } return true;
       case 'p4-bk-done': var d = D(); d.lastBackup = today(); setD(d); S.toast('اتسجّل', { type: 'success' }); openBk(); return true;
     }
     return false;

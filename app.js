@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.10.0';
+var APP_VERSION = '1.11.0';
 var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -2067,9 +2067,15 @@ var d0 = todayKey();
 for (var i = -1; i < days; i++) {
 dosesForDate(addDays(d0, i)).forEach(function (dose) {
 var when = doseDate(dose.date, dose.time).getTime();
-if (when < now - 5 * 60000 || getLog(dose)) return;
+if (getLog(dose)) return;
 var med = dose.med;
-out.push({ id: pid + dose.key, t: when, title: 'وقت دوا ' + med.name + label, body: (med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time) });
+var rp = { n: 3, min: 5 };
+try { var rr = JSON.parse(localStorage.getItem('dawaei_repeat') || 'null'); if (rr && rr.n >= 0 && rr.n <= 5 && rr.min >= 1 && rr.min <= 30) rp = rr; } catch (er) {}
+for (var k = 0; k <= rp.n; k++) {
+var te = when + k * rp.min * 60000;
+if (te < now - 5 * 60000) continue;
+out.push({ id: pid + dose.key + (k ? '|r' + k : ''), t: te, title: (k ? 'تذكير: لسه ماخدتش ' : 'وقت دوا ') + med.name + label, body: (med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time) + (k ? ' — افتح التطبيق واضغط خدت' : '') });
+}
 });
 }
 var sn = state.snoozes || {};
@@ -2099,8 +2105,10 @@ all = all.concat(pushEventsForState(days, ' (' + p.name + ')', p.id + ':'));
 } catch (e3) {}
 });
 state = active;
+} else {
+all = pushEventsForState(days, '', '');
 }
-} catch (e4) {}
+} catch (e4) { state = (typeof active !== 'undefined' && active) || state; if (!all.length) all = pushEventsForState(days, '', ''); }
 all.sort(function (a, b) { return a.t - b.t; });
 return all.slice(0, 290);
 };
