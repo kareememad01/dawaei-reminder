@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.6.3';
+var APP_VERSION = '1.7.0';
 var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -1104,7 +1104,7 @@ var SET = window.DAWSettings({
   scheduleLabel: scheduleLabel, statusBadge: statusBadge, todayKey: todayKey
 });
 var TL = window.DAWTools({
-  $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
+  fmtShortDate: fmtShortDate, fmtFullDate: fmtFullDate, $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
   showModal: function (h, o) { return showModal(h, o); }, $$: $$, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime,
   dosesForDate: dosesForDate, doseStatus: doseStatus, computeStreak: computeStreak, doseDate: doseDate, getMed: getMed, minutesOf: minutesOf, parseDateKey: parseDateKey, medDoseText: medDoseText, normalizeMedicine: normalizeMedicine, closeModal: function () { return closeModal(); }, setDoseStatus: setDoseStatus, getLog: getLog, renderAll: renderAll
 });
