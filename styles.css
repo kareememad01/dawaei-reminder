@@ -1290,3 +1290,19 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .lock-key:active { transform: scale(.96); }
 .lock-key-ghost { font-size: 1.1rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .lock-dots.shake { animation: none; } }
+
+/* pharmacies */
+.pharm-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.pharm-card .ics-copy { flex: 1 1 180px; }
+.pharmacy-list { display: flex; flex-direction: column; gap: 10px; }
+.pharmacy-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pharmacy-row:last-child { border-bottom: 0; }
+.pharmacy-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pharmacy-main strong { font-size: .95rem; }
+.pharmacy-main span { font-size: .78rem; color: var(--muted); }
+.pharmacy-note { font-style: italic; }
+.pharmacy-actions { display: flex; gap: 6px; flex: none; }
+.pharmacy-actions .icon-btn { width: 36px; height: 36px; }
+.pharm-call { color: var(--emerald); }
+.pharm-wa { color: #25d366; }
+.pharm-del { color: var(--danger); }
