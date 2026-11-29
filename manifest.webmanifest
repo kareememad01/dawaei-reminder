@@ -40,5 +40,51 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "النهاردة",
+      "short_name": "النهاردة",
+      "url": "./?tab=today",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "إضافة دوا",
+      "short_name": "دوا جديد",
+      "url": "./?tab=meds&add=1",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الأدوات",
+      "short_name": "الأدوات",
+      "url": "./?tools=1",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "بحث شامل",
+      "short_name": "بحث",
+      "url": "./?search=1",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }
