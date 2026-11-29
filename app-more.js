@@ -523,8 +523,12 @@ window.DAWMore = function (S, H) {
     ['comfort', 'تباين واهتزاز', 'تباين عالي، اهتزاز، شاشة تنبيه كبيرة']
   ];
   var AID = window.DAWAid ? window.DAWAid(S, H) : null;
+  var PROS = [window.DAWPro, window.DAWPro2, window.DAWPro3].filter(Boolean).map(function (f) { return f(S, H); });
+  function proTiles() { var o = []; PROS.forEach(function (p) { o = o.concat(p.tiles || []); }); return o; }
+  function decorateHub(m) { PROS.forEach(function (p) { if (p.decorateHub) p.decorateHub(m); }); }
   function handle(tool, el, modal, id) {
     if (AID && (tool === 'aid' || tool.indexOf('aid-') === 0)) return AID.handle(tool, el, modal, id);
+    for (var pi = 0; pi < PROS.length; pi++) { if (PROS[pi].handle(tool, el, modal, id)) return true; }
     var e = ex();
     switch (tool) {
       case 'report': openReport(); return true;
@@ -593,5 +597,5 @@ window.DAWMore = function (S, H) {
     return false;
   }
   setTimeout(applyFlags, 0);
-  return { tiles: TILES, handle: handle, badgesHtml: badgesHtml, vibe: vibe, bigAlert: bigAlert, parseSchedule: parseSchedule, gapWarnings: gapWarnings };
+  return { tiles: TILES.concat(proTiles()), decorateHub: decorateHub, handle: handle, badgesHtml: badgesHtml, vibe: vibe, bigAlert: bigAlert, parseSchedule: parseSchedule, gapWarnings: gapWarnings };
 };
