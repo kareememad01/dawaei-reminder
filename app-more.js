@@ -332,6 +332,7 @@ window.DAWMore = function (S, H) {
       '<div class="tool-row"><strong>في الميعاد (خلال ساعة)</strong><span>' + onT + '</span></div>' +
       '<div class="tool-row"><strong>متأخرة (أكتر من ساعة)</strong><span>' + late + '</span></div>' +
       '<div class="tool-row"><strong>متوسط التأخير في التسجيل</strong><span>' + avg + ' دقيقة</span></div></div>' +
+      '<h3 class="small-h">التزام كل دوا (60 يوم)</h3><div class="tool-list">' + Object.keys(c.per).filter(function (k) { return c.per[k].due; }).map(function (k) { var r = c.per[k]; return '<div class="tool-row"><strong>' + esc(r.med.name) + '</strong><span>' + pct(r.taken, r.due) + '% (فاتت ' + r.missed + ')</span></div>'; }).join('') + '</div>' +
       '<h3 class="small-h">أكتر وقت بتفوتك فيه الجرعات</h3>' + (bars ? '<div class="bars">' + bars + '</div><p class="muted small">أكتر ساعة: ' + S.fmtTime(worst + ':00') + '</p>' : '<p class="muted small">مفيش جرعات فايتة. ممتاز.</p>') +
       '<p class="field-hint">وقت التسجيل هو لحظة ما ضغطت "خدتها"، فلو سجلت متأخر هيظهر كتأخير.</p></div>', 'تحليل');
   }
@@ -458,6 +459,25 @@ window.DAWMore = function (S, H) {
     document.body.appendChild(el);
   }
 
+  /* ---- صيانة ومشاركة ---- */
+  function usageKb() { try { var n = 0; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || '').length) * 2; } return Math.round(n / 1024); } catch (e) { return 0; } }
+  function medsListText() { return 'أدويتي:\n' + S.getState().medicines.map(function (m) { return '• ' + m.name + ' — ' + S.medDoseText(m) + ' — ' + (m.times || []).map(S.fmtTime).join(' / '); }).join('\n'); }
+  function openMaint() {
+    var st = S.getState(), old = addDays(nowKey(), -365), n = st.logs.filter(function (l) { return l.date < old; }).length;
+    open(head('صيانة ومشاركة', 'مساحة، تنظيف، ومشاركة') + '<div class="modal-body">' + backBtn() +
+      '<div class="tool-list"><div class="tool-row"><strong>المساحة المستخدمة على الجهاز</strong><span>' + usageKb() + ' كيلوبايت</span></div><div class="tool-row"><strong>سجل أقدم من سنة</strong><span>' + n + ' جرعة</span></div></div>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-tool="prune"' + (n ? '' : ' disabled') + '>امسح السجل الأقدم من سنة</button>' +
+      '<button type="button" class="btn btn-ghost btn-block" data-tool="copy-meds">انسخ قائمة الأدوية</button>' +
+      '<button type="button" class="btn btn-primary btn-block" data-tool="share-app">شارك التطبيق مع حد من العيلة</button>' +
+      '<p class="field-hint">المشاركة بتبعت رابط التطبيق بس، مش أدويتك.</p></div>', 'صيانة');
+  }
+  function updateBadge() {
+    if (!navigator.setAppBadge) return;
+    var now = new Date(), n = S.dosesForDate(nowKey()).filter(function (d) { var s = S.doseStatus(d, now); return (s === 'pending' || s === 'overdue') && S.doseDate(d.date, d.time) <= now; }).length;
+    try { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } catch (e) {}
+  }
+  setInterval(updateBadge, 60000); setTimeout(updateBadge, 1500);
+
   /* ---- التوزيع ---- */
   var TILES = [
     ['report', 'تقرير للدكتور', 'ملخص 30 يوم للطباعة أو واتساب'],
@@ -474,6 +494,7 @@ window.DAWMore = function (S, H) {
     ['questions', 'أسئلة للدكتور', 'قائمة تروح مع التقرير'],
     ['emerg', 'أرقام الطوارئ', 'اتصال بضغطة'],
     ['badges', 'إنجازاتك', 'شارات وتشجيع'],
+    ['maint', 'صيانة ومشاركة', 'مساحة، نسخ القائمة، مشاركة التطبيق'],
     ['comfort', 'تباين واهتزاز', 'تباين عالي، اهتزاز، شاشة تنبيه كبيرة']
   ];
   function handle(tool, el, modal, id) {
@@ -530,6 +551,14 @@ window.DAWMore = function (S, H) {
       case 'emerg': openEmerg(); return true;
       case 'badges': openBadges(); return true;
       case 'comfort': openComfort(); return true;
+      case 'maint': openMaint(); return true;
+      case 'prune': var oldK = addDays(nowKey(), -365); S.getState().logs = S.getState().logs.filter(function (l) { return l.date >= oldK; }); S.save(); S.renderAll(); S.toast('اتمسح السجل القديم', { type: 'success' }); openMaint(); return true;
+      case 'copy-meds': if (navigator.clipboard) navigator.clipboard.writeText(medsListText()).then(function () { S.toast('اتنسخت القائمة', { type: 'success' }); }, function () { S.toast('مقدرتش أنسخ', { type: 'danger' }); }); return true;
+      case 'share-app':
+        var shareUrl = location.origin + location.pathname;
+        if (navigator.share) navigator.share({ title: 'دوائي', text: 'تطبيق دوائي لتذكير الأدوية', url: shareUrl }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).then(function () { S.toast('اتنسخ الرابط', { type: 'success' }); });
+        return true;
       case 'flag-contrast': e.flags.contrast = el.checked; S.save(); applyFlags(); return true;
       case 'flag-vibrate': e.flags.vibrate = el.checked; S.save(); if (el.checked && navigator.vibrate) navigator.vibrate(200); return true;
       case 'flag-big': e.flags.big = el.checked; S.save(); return true;
