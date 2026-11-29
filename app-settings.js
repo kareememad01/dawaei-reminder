@@ -727,6 +727,71 @@ S.toast('القفل اتشال', { type: 'success' });
 });
 }
 
+function pharmacyRowHtml(ph) {
+var tel = (ph.phone || '').replace(/[^\d+]/g, '');
+var wa = tel.replace(/^\+/, '').replace(/^0/, '20');
+return '<div class="pharmacy-row">' +
+'<div class="pharmacy-main"><strong>' + S.escapeHtml(ph.name) + '</strong>' +
+'<span>' + S.escapeHtml([ph.area, ph.hours].filter(Boolean).join(' · ')) + '</span>' +
+(ph.note ? '<span class="pharmacy-note">' + S.escapeHtml(ph.note) + '</span>' : '') + '</div>' +
+'<div class="pharmacy-actions">' +
+(tel ? '<a class="icon-btn pharm-call" href="tel:' + S.escapeHtml(tel) + '" aria-label="اتصل بـ ' + S.escapeHtml(ph.name) + '">' + S.ICONS.phone + '</a>' : '') +
+(tel ? '<a class="icon-btn pharm-wa" href="https://wa.me/' + S.escapeHtml(wa) + '?text=' + encodeURIComponent('مساء الخير، عايز أستفسر عن دوا') + '" target="_blank" rel="noopener" aria-label="واتساب ' + S.escapeHtml(ph.name) + '">' + S.ICONS.whatsapp + '</a>' : '') +
+'<button type="button" class="icon-btn" data-action="edit-pharmacy" data-pharmacy-id="' + S.escapeHtml(ph.id) + '" aria-label="تعديل">' + S.ICONS.edit + '</button>' +
+'<button type="button" class="icon-btn pharm-del" data-action="del-pharmacy" data-pharmacy-id="' + S.escapeHtml(ph.id) + '" aria-label="امسح">' + S.ICONS.trash + '</button>' +
+'</div></div>';
+}
+
+function pharmacyListHtml() {
+var list = (S.getState().pharmacies || []);
+return '<div class="modal-head"><div><h2>صيدلياتي</h2><p>أرقام الصيدليات اللي بتتعامل معاها — بضغطة تتصل أو تبعت واتساب.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body">' +
+(list.length ? '<div class="pharmacy-list">' + list.map(pharmacyRowHtml).join('') + '</div>'
+: '<p class="muted small">لسه مفيش صيدليات. ضيف صيدليتك المعتادة ورقمها، وهتلاقيها هنا في أي وقت.</p>') +
+'<button type="button" class="btn btn-primary btn-block" data-action="add-pharmacy">' + S.ICONS.plus + ' أضف صيدلية</button>' +
+'<p class="field-hint">الأرقام محفوظة على جهازك بس، والتطبيق مش بيكلم أي سيرفر.</p>' +
+'</div>';
+}
+
+function openPharmacyList() {
+S.showModal(pharmacyListHtml(), { label: 'صيدلياتي' });
+}
+
+function openPharmacyForm(id) {
+var ph = (S.getState().pharmacies || []).filter(function (x) { return x.id === id; })[0] || { name: '', area: '', phone: '', hours: '', note: '' };
+function field(key, label, ph2, type) {
+return '<div class="field"><label for="ph-' + key + '">' + label + '</label>' +
+'<input class="input" id="ph-' + key + '" type="' + (type || 'text') + '" value="' + S.escapeHtml(ph[key] || '') + '"' + (type === 'tel' ? ' inputmode="tel" dir="ltr"' : '') + '></div>';
+}
+var html = '<div class="modal-head"><div><h2>' + (id ? 'تعديل صيدلية' : 'صيدلية جديدة') + '</h2><p>الاسم ورقم التليفون على الأقل.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body">' +
+field('name', 'اسم الصيدلية') + field('phone', 'رقم التليفون', null, 'tel') +
+field('area', 'المنطقة / العنوان') + field('hours', 'مواعيد العمل') + field('note', 'ملاحظة') +
+'</div>' +
+'<div class="modal-foot"><button type="button" class="btn btn-primary" id="ph-save">حفظ</button></div>';
+var modal = S.showModal(html, { label: 'صيدلية' });
+if (!modal) return;
+var btn = S.$('#ph-save', modal);
+if (!btn) return;
+btn.addEventListener('click', function () {
+function v(k) { var el = S.$('#ph-' + k, modal); return el ? el.value.trim() : ''; }
+var name = v('name');
+if (!name) { S.toast('اكتب اسم الصيدلية', { type: 'danger' }); return; }
+var st = S.getState();
+if (!Array.isArray(st.pharmacies)) st.pharmacies = [];
+var rec = { id: id || ('ph' + Date.now().toString(36)), name: name, phone: v('phone'), area: v('area'), hours: v('hours'), note: v('note'), createdAt: new Date().toISOString() };
+var idx = st.pharmacies.findIndex(function (x) { return x.id === rec.id; });
+if (idx >= 0) st.pharmacies[idx] = Object.assign({}, st.pharmacies[idx], rec); else st.pharmacies.push(rec);
+S.save();
+S.closeModal();
+S.toast(idx >= 0 ? 'الصيدلية اتعدلت' : 'الصيدلية اتضافت', { type: 'success' });
+openPharmacyList();
+if (S.getActiveTab() === 'today') S.renderToday && S.renderToday();
+});
+}
+
   return {
     chartHtml: chartHtml,
     loadNotified: loadNotified,
@@ -734,6 +799,8 @@ S.toast('القفل اتشال', { type: 'success' });
     lockNow: lockNow,
     maybeLock: maybeLock,
     openEmergencyCard: openEmergencyCard,
+    openPharmacyForm: openPharmacyForm,
+    openPharmacyList: openPharmacyList,
     openPinSetup: openPinSetup,
     removePin: removePin,
     pinSet: pinSet,
