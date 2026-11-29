@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.4.2';
+var APP_VERSION = '1.5.0';
 var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -189,7 +189,7 @@ return { id: typeof ph.id === 'string' && ph.id ? ph.id : ('ph' + Math.random().
 extras: (function (x) {
 x = x && typeof x === 'object' ? x : {};
 var rm = x.ramadan && typeof x.ramadan === 'object' ? x.ramadan : {};
-return { water: x.water && typeof x.water === 'object' ? x.water : {}, stock: x.stock && typeof x.stock === 'object' ? x.stock : {}, notes: Array.isArray(x.notes) ? x.notes.slice(0, 300) : [], appts: Array.isArray(x.appts) ? x.appts.slice(0, 200) : [], ramadan: { iftar: /^\d{2}:\d{2}$/.test(rm.iftar) ? rm.iftar : '18:00', suhoor: /^\d{2}:\d{2}$/.test(rm.suhoor) ? rm.suhoor : '03:30' } };
+return Object.assign({}, x, { water: x.water && typeof x.water === 'object' ? x.water : {}, stock: x.stock && typeof x.stock === 'object' ? x.stock : {}, notes: Array.isArray(x.notes) ? x.notes.slice(0, 300) : [], appts: Array.isArray(x.appts) ? x.appts.slice(0, 200) : [], ramadan: { iftar: /^\d{2}:\d{2}$/.test(rm.iftar) ? rm.iftar : '18:00', suhoor: /^\d{2}:\d{2}$/.test(rm.suhoor) ? rm.suhoor : '03:30' } });
 })(raw.extras),
 security: (function (sc) {
 sc = sc && typeof sc === 'object' ? sc : {};
@@ -718,7 +718,7 @@ statusBadge(st) + foodBadge(med) +
 '<button type="button" class="icon-btn" data-speak="' + d.key + '" aria-label="اسمع تفاصيل الجرعة" title="اسمع تفاصيل الجرعة">' + ICONS.sound + '</button>' +
 '<a class="icon-btn wa-btn" href="' + waHref + '" target="_blank" rel="noopener" aria-label="ابعت على واتساب" title="ابعت على واتساب">' + ICONS.whatsapp + '</a>' +
 '</div>' +
-(expiryBadge(med) ? '<div class="note-line">' + ICONS.clock + '<span>' + expiryBadge(med).replace(/<[^>]+>/g, '') + ' — ' + fmtFullDate(med.expiryDate) + '</span></div>' : '') +
+TL.badgesHtml(med) + (expiryBadge(med) ? '<div class="note-line">' + ICONS.clock + '<span>' + expiryBadge(med).replace(/<[^>]+>/g, '') + ' — ' + fmtFullDate(med.expiryDate) + '</span></div>' : '') +
 (med.notes ? '<div class="note-line">' + ICONS.info + '<span>' + escapeHtml(med.notes) + '</span></div>' : '') +
 (snoozeAt ? '<div class="snooze-badge">' + ICONS.clock + 'مؤجلة لحد ' + fmtTime(fmtTimeKey(new Date(snoozeAt))) + '</div>' : '') +
 actions + '</div></li>';
@@ -836,7 +836,7 @@ expiryBadge(med) +
 '<span class="meta-pill">' + ICONS.clock + med.times.map(fmtTime).join(' · ') + '</span>' +
 '<span class="meta-pill">' + (med.timesPerDay === 1 ? 'جرعة واحدة/يوم' : med.timesPerDay + ' جرعات/يوم') + '</span>' +
 (next ? '<span class="meta-pill">' + ICONS.bell + 'الجاية ' + fmtTime(fmtTimeKey(next)) + '</span>' : '') +
-'</div>' +
+'</div>' + TL.badgesHtml(med) +
 '<div class="stock-row"><div class="stock-top"><span>المخزون</span><b>' + med.stockQty + ' ' + escapeHtml(med.doseUnit || 'وحدة') + '</b></div>' +
 '<div class="stock-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + stockPct + '" aria-label="المخزون"><span class="stock-fill ' + stockCls + '" style="width:' + stockPct + '%"></span></div></div>' +
 '<div class="med-foot">' +
@@ -1030,7 +1030,7 @@ var prev = setDoseStatus(dose, status);
 var med = getMed(dose.medicineId);
 renderAll();
 
-var msg = status === 'taken' ? 'تمام، اتسجلت ' + (med ? med.name : 'الجرعة') : 'اتسجل إن الجرعة فاتت';
+var msg = status === 'taken' ? 'تمام، اتسجلت ' + (med ? med.name : 'الجرعة') : 'اتسجل إن الجرعة فاتت. ماتضاعفش الجرعة الجاية إلا لو دكتورك أو الصيدلي قالك';
 toast(msg, {
 type: status === 'taken' ? 'success' : undefined,
 duration: 10000,
@@ -1106,7 +1106,7 @@ var SET = window.DAWSettings({
 var TL = window.DAWTools({
   $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
   showModal: function (h, o) { return showModal(h, o); }, $$: $$, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime,
-  dosesForDate: dosesForDate, doseStatus: doseStatus, setDoseStatus: setDoseStatus, getLog: getLog, renderAll: renderAll
+  dosesForDate: dosesForDate, doseStatus: doseStatus, computeStreak: computeStreak, doseDate: doseDate, getMed: getMed, minutesOf: minutesOf, parseDateKey: parseDateKey, medDoseText: medDoseText, normalizeMedicine: normalizeMedicine, closeModal: function () { return closeModal(); }, setDoseStatus: setDoseStatus, getLog: getLog, renderAll: renderAll
 });
 var FORM = window.DAWForm({
   $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS, TONES: TONES,
@@ -1260,11 +1260,13 @@ tag: 'dose-' + (dose.key || 'test'),
 dir: 'rtl',
 lang: 'ar',
 renotify: true,
+vibrate: TL.vibe(),
 data: { url: './', key: dose.key || 'test' }
 };
 playAlertTone({ repeats: 2, toneId: med.toneId || '' });
 if (state.settings.speak && !opts.test) speakDose(dose);
 showSystemNotification(title, options);
+if (!opts.test) TL.bigAlert(dose, med, function (k) { markDose(k, 'taken'); }, function (k) { markDose(k, 'missed'); });
 toast('وقت دوا ' + name, {
 duration: 12000,
 actionLabel: opts.test ? '' : 'خدتها',
