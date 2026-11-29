@@ -366,7 +366,7 @@ window.DAWTools = function (S) {
       '<div class="tool-list">' + rows + '</div>' +
       '<div class="field"><label for="pf-name">اسم شخص جديد</label><input class="input" id="pf-name" type="text" maxlength="30" placeholder="مثلاً: ماما"></div>' +
       '<button type="button" class="btn btn-primary btn-block" data-tool="prof-add">أضف شخص</button>' +
-      '<p class="field-hint">كل شخص ليه أدويته وسجله لوحده. التنبيهات بتوصل للشخص المفتوح حالياً بس، فاتحه الأول. مسح شخص بيمسح أدويته من الجهاز.</p></div>';
+      '<p class="field-hint">كل شخص ليه أدويته وسجله لوحده. تنبيه والتطبيق مقفول بيوصل لكل الأشخاص (الاسم بيظهر في التنبيه)، أما نغمة التطبيق نفسها فبتشتغل للشخص المفتوح. مسح شخص بيمسح أدويته من الجهاز.</p></div>';
     open(html, 'عيلة');
   }
   function switchTo(key) { try { localStorage.setItem('dawaei_active_key', key); } catch (e) {} location.reload(); }

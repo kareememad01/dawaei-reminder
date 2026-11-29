@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.8.0';
+var APP_VERSION = '1.9.0';
 var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -2059,7 +2059,7 @@ try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
 window.addEventListener(ev, unlockAudio, { once: true, passive: true });
 });
 
-window.DawaeiPushProvider = function (days) {
+function pushEventsForState(days, label, pid) {
 var out = [];
 if (!state.settings.notifications) return out;
 var now = Date.now();
@@ -2069,17 +2069,40 @@ dosesForDate(addDays(d0, i)).forEach(function (dose) {
 var when = doseDate(dose.date, dose.time).getTime();
 if (when < now - 5 * 60000 || getLog(dose)) return;
 var med = dose.med;
-out.push({ id: dose.key, t: when, title: 'وقت دوا ' + med.name, body: (med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time) });
+out.push({ id: pid + dose.key, t: when, title: 'وقت دوا ' + med.name + label, body: (med.doseAmount ? med.doseAmount + ' ' + med.doseUnit + ' — ' : '') + 'الجرعة الساعة ' + fmtTime(dose.time) });
 });
 }
 var sn = state.snoozes || {};
 Object.keys(sn).forEach(function (k) {
 if (sn[k] > now) {
 var ds = parseDoseKey(k);
-if (ds.med && !getLog(ds)) out.push({ id: 'snz|' + k + '|' + sn[k], t: sn[k], title: 'وقت دوا ' + ds.med.name, body: 'تأجيل الجرعة انتهى' });
+if (ds.med && !getLog(ds)) out.push({ id: pid + 'snz|' + k + '|' + sn[k], t: sn[k], title: 'وقت دوا ' + ds.med.name + label, body: 'تأجيل الجرعة انتهى' });
 }
 });
-return out.slice(0, 280);
+return out;
+}
+window.DawaeiPushProvider = function (days) {
+var all = [];
+try {
+var plist = JSON.parse(localStorage.getItem('dawaei_profiles') || 'null');
+if (Array.isArray(plist) && plist.length > 1) {
+var active = state, cur = STORAGE_KEY;
+var me = plist.filter(function (p) { return p && p.key === cur; })[0];
+all = pushEventsForState(days, me ? ' (' + me.name + ')' : '', '');
+plist.forEach(function (p) {
+if (!p || !p.key || p.key === cur) return;
+var raw = localStorage.getItem(p.key);
+if (!raw) return;
+try {
+state = normalize(JSON.parse(raw));
+all = all.concat(pushEventsForState(days, ' (' + p.name + ')', p.id + ':'));
+} catch (e3) {}
+});
+state = active;
+}
+} catch (e4) {}
+all.sort(function (a, b) { return a.t - b.t; });
+return all.slice(0, 290);
 };
 setInterval(tick, 1000);
 checkDoseNotifications();
