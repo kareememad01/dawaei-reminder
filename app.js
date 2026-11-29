@@ -5,8 +5,8 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.4.0';
-var STORAGE_KEY = 'med_reminder_v2';
+var APP_VERSION = '1.4.1';
+var STORAGE_KEY = (function () { try { return localStorage.getItem('dawaei_active_key') || 'med_reminder_v2'; } catch (e) { return 'med_reminder_v2'; } })();
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
 var MAX_DAYS = 400;
@@ -16,7 +16,7 @@ var CATCHUP_MS = 45 * 60 * 1000;
 var $ = function (sel, root) { return (root || document).querySelector(sel); };
 var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-/* ---------------- utils ---------------- */
+
 function escapeHtml(str) {
 return String(str == null ? '' : str)
 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -92,7 +92,7 @@ document.documentElement.setAttribute('data-font', f >= 1.25 ? 'xlarge' : f >= 1
 }
 function num(v, dflt) { var n = Number(v); return isFinite(n) ? n : (dflt || 0); }
 
-/* ---------------- state ---------------- */
+
 var DEFAULT_SETTINGS = { theme: 'light', sound: true, notifications: true };
 
 function defaultState() {
@@ -213,7 +213,7 @@ function loadState() {
 var raw = null;
 try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
 if (raw) {
-try { return normalize(JSON.parse(raw)); } catch (e) { /* corrupt: fall through to legacy/default */ }
+try { return normalize(JSON.parse(raw)); } catch (e) {  }
 }
 for (var i = 0; i < LEGACY_KEYS.length; i++) {
 var legacy = null;
@@ -223,7 +223,7 @@ try {
 var migrated = normalize(JSON.parse(legacy));
 migrated.migratedFrom = LEGACY_KEYS[i];
 return migrated;
-} catch (e2) { /* ignore broken legacy */ }
+} catch (e2) {  }
 }
 }
 return defaultState();
@@ -240,7 +240,7 @@ return false;
 }
 }
 
-/* ---------------- dose model ---------------- */
+
 function getMed(id) {
 for (var i = 0; i < state.medicines.length; i++) if (state.medicines[i].id === id) return state.medicines[i];
 return null;
@@ -444,11 +444,11 @@ if (doseStatus(d, n) !== 'taken') return when;
 return null;
 }
 
-/* ---------------- icons ---------------- */
+
 var FORM_LABELS = { pills: 'أقراص', syrup: 'شراب', injection: 'حقن', drops: 'قطرة', inhaler: 'بخاخ', cream: 'كريم' };
 var ICONS = window.DAW_ICONS;
 
-/* ---------------- toast ---------------- */
+
 var toastTimers = [];
 function toast(message, opts) {
 opts = opts || {};
@@ -486,7 +486,7 @@ if (typeof opts.onAction === 'function') opts.onAction();
 return { close: close, node: node };
 }
 
-/* ---------------- modal ---------------- */
+
 var modalState = { onClose: null, lastFocus: null };
 
 function showModal(html, opts) {
@@ -564,7 +564,7 @@ resolve(ok);
 });
 }
 
-/* ---------------- shared bits ---------------- */
+
 function parseDoseKey(key) {
 var p = String(key).split('|');
 var med = getMed(p[1]);
@@ -610,7 +610,7 @@ k = addDays(k, 1);
 return adherenceFor(doses, now || new Date());
 }
 
-/* ---------------- TODAY ---------------- */
+
 var todayDoseMap = {};
 
 function pharmCardHtml() {
@@ -671,6 +671,7 @@ html += '<div class="card ics-card">' +
 '<button type="button" class="btn btn-primary btn-sm" data-action="ics-all">' + ICONS.calendarEmpty + ' أضف للتقويم</button>' +
 '</div>';
 html += pharmCardHtml();
+html += TL.groupBarHtml(doses, function (d) { return doseStatus(d, now); }, now);
 html += '<ol class="timeline">';
 doses.forEach(function (d, i) {
 var st = doseStatus(d, now);
@@ -741,7 +742,7 @@ return '<div class="empty"><div class="empty-art" aria-hidden="true">' + (ICONS[
 '<h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(text) + '</p>' + (actions || '') + '</div>';
 }
 
-/* ---------------- MEDICINES ---------------- */
+
 var medsUI = { q: '', filter: 'all', sort: 'name' };
 
 function renderMeds() {
@@ -919,7 +920,7 @@ var sort = $('#medSort');
 if (sort) sort.addEventListener('change', function () { medsUI.sort = sort.value; renderMeds(); });
 }
 
-/* ---------------- medicine form ---------------- */
+
 var UNITS = ['مجم', 'جم', 'مل', 'قطرة', 'بخة', 'وحدة', 'قرص', 'كبسولة'];
 var DEFAULT_TIMES = {
 1: ['08:00'],
@@ -930,9 +931,9 @@ var DEFAULT_TIMES = {
 6: ['06:00', '10:00', '13:00', '16:00', '19:00', '22:00']
 };
 
-/* openMedicineForm moved to app-form.js (file size limit on GitHub) */
 
-/* ---------------- refill / correct / delete ---------------- */
+
+
 function openRefill(medId) {
 var med = getMed(medId);
 if (!med) return;
@@ -1021,7 +1022,7 @@ toast('رجّعنا ' + removedMed.name, { type: 'success' });
 });
 }
 
-/* ---------------- dose actions ---------------- */
+
 function markDose(key, status) {
 var dose = todayDoseMap[key] || parseDoseKey(key);
 if (!dose || !dose.medicineId) return;
@@ -1054,7 +1055,7 @@ toast('مخزون ' + med.name + ' قرب يخلص (' + med.stockQty + ' فاض�
 }
 }
 
-/* ---------------- SETTINGS ---------------- */
+
 
 var TONE_IDS = ['chime', 'bell', 'alarm', 'marimba', 'pulse', 'custom'];
 var TONES = [
@@ -1104,7 +1105,8 @@ var SET = window.DAWSettings({
 });
 var TL = window.DAWTools({
   $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
-  showModal: function (h, o) { return showModal(h, o); }, $$: $$, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime
+  showModal: function (h, o) { return showModal(h, o); }, $$: $$, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime,
+  dosesForDate: dosesForDate, doseStatus: doseStatus, setDoseStatus: setDoseStatus, getLog: getLog, renderAll: renderAll
 });
 var FORM = window.DAWForm({
   $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS, TONES: TONES,
@@ -1141,7 +1143,7 @@ function speakText() { return EX.speakText.apply(EX, arguments); }
 function speechSupported() { return EX.speechSupported.apply(EX, arguments); }
 function unlockAudio() { return EX.unlockAudio.apply(EX, arguments); }
 
-/* ---------------- theme ---------------- */
+
 function setTheme(theme) {
 state.settings.theme = theme === 'dark' ? 'dark' : 'light';
 document.documentElement.setAttribute('data-theme', state.settings.theme);
@@ -1152,7 +1154,7 @@ if (toggle) toggle.setAttribute('aria-pressed', String(state.settings.theme === 
 save();
 }
 
-/* ---------------- notifications ---------------- */
+
 var notifiedKeys = loadNotified();
 
 function notificationsSupported() { return 'Notification' in window; }
@@ -1320,7 +1322,7 @@ fireDoseNotification(dose);
 if (changed) saveNotified();
 }
 
-/* ---------------- backup ---------------- */
+
 function buildBackupPayload() {
 return {
 app: 'dawaei-medicine-reminder',
@@ -1526,7 +1528,7 @@ applyBackup(data);
 });
 }
 
-/* ---------------- sample data ---------------- */
+
 function loadSample() {
 var t = todayKey();
 var demo = [
@@ -1585,7 +1587,7 @@ showTab('today');
 });
 }
 
-/* ---------------- extras ---------------- */
+
 var deferredPrompt = null;
 
 function backupNoteHtml() {
@@ -1612,7 +1614,7 @@ setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
 }
 
 
-/* ---------------- تقويم الموبايل (.ics) ---------------- */
+
 function icsEscape(s) {
 return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
@@ -1763,7 +1765,7 @@ if (p < 1) requestAnimationFrame(step);
 requestAnimationFrame(step);
 }
 
-/* ---------------- routing ---------------- */
+
 var activeTab = 'today';
 
 function showTab(name) {
@@ -1793,7 +1795,7 @@ renderSettings();
 renderNotifBanner();
 }
 
-/* ---------------- onboarding ---------------- */
+
 var obIndex = 0;
 
 function showOnboarding() {
@@ -1817,7 +1819,7 @@ $('#onboarding').hidden = true;
 renderNotifBanner();
 }
 
-/* ---------------- tick ---------------- */
+
 var lastDayKey = todayKey();
 var lastSig = '';
 
@@ -1853,7 +1855,7 @@ if (next) el.textContent = humanDelta(next.when - new Date());
 checkDoseNotifications();
 }
 
-/* ---------------- events ---------------- */
+
 function handleClick(e) {
 var target = e.target.closest ? e.target.closest('[data-action],[data-tab],[data-tab-link],[data-med-edit],[data-med-delete],[data-med-pause] ,[data-med-refill],[data-med-ics],[data-dose-taken],[data-dose-missed],[data-dose-edit],[data-dose-snooze],[data-copy-refill],[data-filter],[data-clear-filters],[data-days],[data-speak],[data-prn-take]') : null;
 if (!target) return;
@@ -1870,6 +1872,7 @@ else if (action === 'export-csv') exportCsv();
 else if (action === 'ics-all') downloadIcs(state.medicines, 'dawaei-all-' + todayKey() + '.ics');
 else if (action === 'emergency-card') SET.openEmergencyCard();
 else if (action === 'open-tools') TL.openHub();
+else if (action === 'take-group') TL.takeGroup(target.getAttribute('data-time'));
 else if (action === 'add-vital') SET.openVitalsForm();
 else if (action === 'open-pharmacies') SET.openPharmacyList();
 else if (action === 'add-pharmacy') SET.openPharmacyForm();
@@ -1964,7 +1967,7 @@ return;
 }
 }
 
-/* ---------------- init ---------------- */
+
 function init() {
 state = loadState();
 applyFontScale();
@@ -2027,7 +2030,7 @@ if (activeTab === 'settings') renderSettings();
 
 if ('serviceWorker' in navigator) {
 window.addEventListener('load', function () {
-navigator.serviceWorker.register('./sw.js').catch(function () { /* offline cache unavailable */ });
+navigator.serviceWorker.register('./sw.js').catch(function () {  });
 });
 }
 
@@ -2054,7 +2057,7 @@ if (ev.key === STORAGE_KEY && ev.newValue) {
 try {
 state = normalize(JSON.parse(ev.newValue));
 renderAll();
-} catch (e) { /* ignore */ }
+} catch (e) {  }
 }
 });
 }
