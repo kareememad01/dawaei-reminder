@@ -566,7 +566,7 @@ if (!med || !med.expiryDate) return '';
 var d = daysUntil(med.expiryDate);
 if (d === null) return '';
 if (d < 0) return '<span class="badge badge-missed">منتهي الصلاحية</span>';
-if (d <= 30) return '<span class="badge badge-overdue">بينتهي بعد ' + d + ' يوم</span>';
+if (d <= 30) { var w = d === 0 ? 'النهاردة' : d === 1 ? 'بكرة' : d <= 10 ? d + ' أيام' : d + ' يوم'; return '<span class="badge badge-overdue">بينتهي ' + (d <= 1 ? w : 'بعد ' + w) + '</span>'; }
 return '';
 }
 function isLowStock(med) {
@@ -648,6 +648,7 @@ html += doseRowHtml(d, st, i);
 html += '</ol>';
 html += tomorrowCardHtml();
 body.innerHTML = html;
+hydratePhotos();
 }
 
 function doseRowHtml(d, st, i) {
@@ -679,7 +680,7 @@ return '<li class="dose-row ' + cls + '" style="animation-delay:' + Math.min(i *
 '<span class="ap">' + (Number(parts[0]) < 12 ? 'ص' : 'م') + '</span><span class="pin" aria-hidden="true"></span></div>' +
 '<div class="dose-card">' +
 '<div class="dose-top">' +
-'<span class="form-icon" aria-hidden="true">' + (ICONS[med.form] || ICONS.pills) + '</span>' +
+medHeadIcon(med) +
 '<span class="dose-name"><strong>' + escapeHtml(med.name || '') + '</strong><span>' + escapeHtml(medDoseText(med)) + '</span></span>' +
 statusBadge(st) + foodBadge(med) +
 '<button type="button" class="icon-btn" data-speak="' + d.key + '" aria-label="اسمع تفاصيل الجرعة" title="اسمع تفاصيل الجرعة">' + ICONS.sound + '</button>' +
@@ -738,6 +739,7 @@ if (!all.length) {
 body.innerHTML = html + emptyState('pillEmpty', 'مفيش أدوية لسه',
 'ضيف أدويتك مرة واحدة، وهنرتبلك المواعيد ونحسب الالتزام لوحدنا.',
 '<button type="button" class="btn btn-primary" data-action="add-medicine">' + ICONS.plus + ' أضف دوا</button>');
+hydratePhotos();
 bindMedsToolbar();
 return;
 }
@@ -771,7 +773,15 @@ list.forEach(function (m, i) { html += medCardHtml(m, now, i); });
 }
 html += refillListHtml();
 body.innerHTML = html;
+hydratePhotos();
 bindMedsToolbar();
+}
+
+function medHeadIcon(med) {
+if (med && med.photoId) {
+return '<span class="form-icon med-photo" data-photo-id="' + escapeHtml(med.photoId) + '" aria-hidden="true"></span>';
+}
+return '<span class="form-icon" aria-hidden="true">' + (ICONS[(med && med.form) || 'pills'] || ICONS.pills) + '</span>';
 }
 
 function medCardHtml(med, now, i) {
@@ -785,9 +795,10 @@ var adhCls = adherenceColorClass(adh.pct);
 
 return '<article class="card med-card' + (med.active ? '' : ' is-paused') + '" style="animation-delay:' + Math.min(i * 45, 300) + 'ms">' +
 '<div class="med-head">' +
-'<span class="form-icon" aria-hidden="true">' + (ICONS[med.form] || ICONS.pills) + '</span>' +
+medHeadIcon(med) +
 '<span class="dose-name"><strong>' + escapeHtml(med.name) + '</strong><span>' + escapeHtml(medDoseText(med)) + '</span></span>' +
 (!med.active ? '<span class="badge badge-muted">متوقف</span>' : finished ? '<span class="badge badge-muted">خلص</span>' : low ? '<span class="badge badge-low">مخزون قليل</span>' : '') +
+expiryBadge(med) +
 '</div>' +
 '<div class="med-meta">' +
 '<span class="meta-pill">' + ICONS.clock + med.times.map(fmtTime).join(' · ') + '</span>' +
