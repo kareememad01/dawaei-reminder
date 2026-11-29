@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.3';
+var APP_VERSION = '1.3.5';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
