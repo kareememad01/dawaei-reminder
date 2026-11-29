@@ -1266,8 +1266,8 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .vital-spark { width: 100%; height: 54px; display: block; margin: 4px 0 10px; }
 .vital-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .88rem; }
 .vital-row:first-of-type { border-top: 0; }
-.vital-type { color: var(--muted); min-width: 66px; font-size: .8rem; }
-.vital-val { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vital-date { color: var(--muted); font-size: .76rem; }
+.vital-type { color: var(--muted); width: 58px; flex: none; font-size: .78rem; }
+.vital-val { font-weight: 700; flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.vital-date { color: var(--muted); font-size: .74rem; flex: none; white-space: nowrap; }
 .vital-del { color: var(--danger); }
 .vital-seg { margin-bottom: 4px; }
