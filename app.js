@@ -5,7 +5,7 @@ Single-page, offline-first, no backend. All data in localStorage.
 (function () {
 'use strict';
 
-var APP_VERSION = '1.3.9';
+var APP_VERSION = '1.4.0';
 var STORAGE_KEY = 'med_reminder_v2';
 var LEGACY_KEYS = ['med_reminder_v1', 'medReminderV1'];
 var SCHEMA_VERSION = 2;
@@ -110,7 +110,7 @@ profile: { name: '', blood: '', allergies: '', conditions: '', contactName: '', 
 vitals: [],
 security: { pinHash: null, fails: 0, lockUntil: 0 },
 pharmacies: [],
-extras: { water: {}, notes: [], appts: [], ramadan: { iftar: '18:00', suhoor: '03:30' } },
+extras: { water: {}, stock: {}, notes: [], appts: [], ramadan: { iftar: '18:00', suhoor: '03:30' } },
 createdAt: new Date().toISOString(),
 updatedAt: new Date().toISOString()
 };
@@ -189,7 +189,7 @@ return { id: typeof ph.id === 'string' && ph.id ? ph.id : ('ph' + Math.random().
 extras: (function (x) {
 x = x && typeof x === 'object' ? x : {};
 var rm = x.ramadan && typeof x.ramadan === 'object' ? x.ramadan : {};
-return { water: x.water && typeof x.water === 'object' ? x.water : {}, notes: Array.isArray(x.notes) ? x.notes.slice(0, 300) : [], appts: Array.isArray(x.appts) ? x.appts.slice(0, 200) : [], ramadan: { iftar: /^\d{2}:\d{2}$/.test(rm.iftar) ? rm.iftar : '18:00', suhoor: /^\d{2}:\d{2}$/.test(rm.suhoor) ? rm.suhoor : '03:30' } };
+return { water: x.water && typeof x.water === 'object' ? x.water : {}, stock: x.stock && typeof x.stock === 'object' ? x.stock : {}, notes: Array.isArray(x.notes) ? x.notes.slice(0, 300) : [], appts: Array.isArray(x.appts) ? x.appts.slice(0, 200) : [], ramadan: { iftar: /^\d{2}:\d{2}$/.test(rm.iftar) ? rm.iftar : '18:00', suhoor: /^\d{2}:\d{2}$/.test(rm.suhoor) ? rm.suhoor : '03:30' } };
 })(raw.extras),
 security: (function (sc) {
 sc = sc && typeof sc === 'object' ? sc : {};
@@ -1104,7 +1104,7 @@ var SET = window.DAWSettings({
 });
 var TL = window.DAWTools({
   $: $, escapeHtml: escapeHtml, toast: toast, save: save, ICONS: ICONS, getState: function () { return state; },
-  showModal: function (h, o) { return showModal(h, o); }, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime
+  showModal: function (h, o) { return showModal(h, o); }, $$: $$, todayKey: todayKey, addDays: addDays, dosesInRange: dosesInRange, fmtTime: fmtTime
 });
 var FORM = window.DAWForm({
   $: $, $$: $$, DEFAULT_TIMES: DEFAULT_TIMES, FORM_LABELS: FORM_LABELS, ICONS: ICONS, UNITS: UNITS, TONES: TONES,
