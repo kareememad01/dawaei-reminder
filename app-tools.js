@@ -6,6 +6,7 @@ window.DAWTools = function (S) {
     var st = S.getState();
     if (!st.extras || typeof st.extras !== 'object') st.extras = { water: {}, notes: [], appts: [], ramadan: { iftar: '18:00', suhoor: '03:30' } };
     if (!st.extras.water) st.extras.water = {};
+    if (!st.extras.stock) st.extras.stock = {};
     if (!Array.isArray(st.extras.notes)) st.extras.notes = [];
     if (!Array.isArray(st.extras.appts)) st.extras.appts = [];
     if (!st.extras.ramadan) st.extras.ramadan = { iftar: '18:00', suhoor: '03:30' };
@@ -35,7 +36,9 @@ window.DAWTools = function (S) {
     ['travel', 'حاسبة السفر', 'عدد الجرعات اللي محتاجها لرحلتك'],
     ['ramadan', 'وضع رمضان', 'مواعيد أدويتك مقارنة بالفطار والسحور'],
     ['notes', 'ملاحظات الأعراض', 'سجّل أي عَرَض أو ملاحظة عشان تحكيها لدكتورك'],
-    ['appts', 'المواعيد', 'مواعيد الدكتور والتحاليل مع تذكير']
+    ['appts', 'المواعيد', 'مواعيد الدكتور والتحاليل مع تذكير'],
+    ['qr', 'QR الأدوية', 'كود يقراه أي موبايل بدون إنترنت'],
+    ['stock', 'المخزون', 'كام يوم فاضل من كل دوا']
   ];
   function openHub() {
     var html = head('أدوات مفيدة', 'كلها شغالة على جهازك بدون إنترنت') + '<div class="modal-body"><div class="tool-grid">' +
@@ -177,6 +180,141 @@ window.DAWTools = function (S) {
     open(html, 'مواعيد');
   }
 
+  /* ---------- QR (إصدارات 1-10، تصحيح L، وضع بايت) ---------- */
+  var QR_DATA = [19, 34, 55, 80, 108, 136, 156, 194, 232, 274];
+  var QR_ECC = [7, 10, 15, 20, 26, 18, 20, 24, 30, 18];
+  var QR_BLOCKS = [1, 1, 1, 1, 1, 2, 2, 2, 2, 4];
+  var QR_ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  function gfMul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; }
+  function rsDiv(deg) {
+    var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1);
+    var root = 1;
+    for (i = 0; i < deg; i++) { for (var j = 0; j < deg; j++) { r[j] = gfMul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = gfMul(root, 2); }
+    return r;
+  }
+  function rsRem(data, div) {
+    var r = div.map(function () { return 0; });
+    data.forEach(function (b) { var f = b ^ r.shift(); r.push(0); div.forEach(function (c, i) { r[i] ^= gfMul(c, f); }); });
+    return r;
+  }
+  function utf8(str) { return Array.prototype.slice.call(new TextEncoder().encode(str)); }
+  function qrVersionFor(n) {
+    for (var v = 1; v <= 10; v++) { var cap = QR_DATA[v - 1] - (v < 10 ? 2 : 3); if (n <= cap) return v; }
+    return 0;
+  }
+  function qrMaxBytes() { return QR_DATA[9] - 3; }
+  function qrMatrix(bytes) {
+    var ver = qrVersionFor(bytes.length); if (!ver) return null;
+    var size = ver * 4 + 17, bits = [];
+    function put(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(function (b) { put(b, 8); });
+    var cap = QR_DATA[ver - 1] * 8;
+    put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    var cw = []; for (var i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; cw.push(v); }
+    for (var pad = 0xEC; cw.length < QR_DATA[ver - 1]; pad ^= 0xEC ^ 0x11) cw.push(pad);
+    var nb = QR_BLOCKS[ver - 1], eccLen = QR_ECC[ver - 1], total = QR_DATA[ver - 1];
+    var short = nb - total % nb, shortLen = Math.floor(total / nb), div = rsDiv(eccLen), blocks = [], pos = 0;
+    for (i = 0; i < nb; i++) {
+      var len = shortLen + (i < short ? 0 : 1), d = cw.slice(pos, pos + len); pos += len;
+      blocks.push({ d: d, e: rsRem(d, div) });
+    }
+    var out = [];
+    for (i = 0; i <= shortLen; i++) blocks.forEach(function (b) { if (i < b.d.length) out.push(b.d[i]); });
+    for (i = 0; i < eccLen; i++) blocks.forEach(function (b) { out.push(b.e[i]); });
+    var m = [], fn = [];
+    for (i = 0; i < size; i++) { m.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    function setF(x, y, dark) { m[y][x] = dark; fn[y][x] = true; }
+    for (i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+        var xx = c[0] + dx, yy = c[1] + dy; if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue;
+        var dist = Math.max(Math.abs(dx), Math.abs(dy)); setF(xx, yy, dist !== 2 && dist !== 4);
+      }
+    });
+    var ap = QR_ALIGN[ver - 1];
+    ap.forEach(function (cy, a) { ap.forEach(function (cx, b) {
+      if ((a === 0 && b === 0) || (a === 0 && b === ap.length - 1) || (a === ap.length - 1 && b === 0)) return;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setF(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }); });
+    function fmt(mask) {
+      var data = (1 << 3) | mask, rem = data;
+      for (var q = 0; q < 10; q++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      var bt = ((data << 10) | rem) ^ 0x5412, g = function (n) { return ((bt >>> n) & 1) !== 0; };
+      for (q = 0; q <= 5; q++) setF(8, q, g(q));
+      setF(8, 7, g(6)); setF(8, 8, g(7)); setF(7, 8, g(8));
+      for (q = 9; q < 15; q++) setF(14 - q, 8, g(q));
+      for (q = 0; q < 8; q++) setF(size - 1 - q, 8, g(q));
+      for (q = 8; q < 15; q++) setF(8, size - 15 + q, g(q));
+      setF(8, size - 8, true);
+    }
+    fmt(0);
+    if (ver >= 7) {
+      var rem2 = ver; for (i = 0; i < 12; i++) rem2 = (rem2 << 1) ^ ((rem2 >>> 11) * 0x1F25);
+      var vb = (ver << 12) | rem2;
+      for (i = 0; i < 18; i++) { var col = ((vb >>> i) & 1) !== 0, a2 = size - 11 + i % 3, b2 = Math.floor(i / 3); setF(a2, b2, col); setF(b2, a2, col); }
+    }
+    var bi = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) for (var j = 0; j < 2; j++) {
+        var x = right - j, upward = ((right + 1) & 2) === 0, y = upward ? size - 1 - vert : vert;
+        if (!fn[y][x] && bi < out.length * 8) { m[y][x] = ((out[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; }
+      }
+    }
+    for (var yy = 0; yy < size; yy++) for (var xx = 0; xx < size; xx++) if (!fn[yy][xx] && (xx + yy) % 2 === 0) m[yy][xx] = !m[yy][xx];
+    return m;
+  }
+  function qrSvg(text) {
+    var m = qrMatrix(utf8(text)); if (!m) return '';
+    var n = m.length, q = 4, d = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    var s = n + q * 2;
+    return '<svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + s + ' ' + s + '" shape-rendering="crispEdges" role="img" aria-label="QR قائمة الأدوية"><rect width="' + s + '" height="' + s + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+  function qrListText() {
+    var st = S.getState(), head = 'أدويتي (دوائي):', lines = [], used = utf8(head).length, skipped = 0;
+    st.medicines.forEach(function (m) {
+      var line = '\n' + m.name + ' ' + (m.times || []).join(',');
+      if (used + utf8(line).length + 14 <= qrMaxBytes()) { lines.push(line); used += utf8(line).length; } else skipped++;
+    });
+    return { text: head + lines.join('') + (skipped ? '\n+' + skipped : ''), skipped: skipped, shown: lines.length };
+  }
+  function openQr() {
+    var r = qrListText(), st = S.getState();
+    var html = head('QR لقائمة الأدوية', 'بيتفتح بأي كاميرا بدون إنترنت') + '<div class="modal-body">' + backBtn() +
+      (st.medicines.length ? '<div class="qr-box" id="qr-box">' + qrSvg(r.text) + '</div>' +
+        '<p class="muted small" style="text-align:center">' + r.shown + ' دوا في الكود' + (r.skipped ? ' (و' + r.skipped + ' مش داخلين لضيق المساحة، استخدم بطاقة الطوارئ أو واتساب)' : '') + '</p>' : '<p class="muted small">ضيف أدويتك الأول.</p>') +
+      '<p class="field-hint">الكود فيه اسم كل دوا ومواعيده كنص عادي، ومبيتحفظش في أي مكان. اعرضه للدكتور أو الصيدلي عشان يقراه بكاميرته.</p></div>';
+    open(html, 'QR');
+  }
+
+  /* ---------- المخزون ---------- */
+  function perDay(m) {
+    var n = (m.times || []).length, t = m.scheduleType || 'daily';
+    if (t === 'weekdays') return n * ((m.weekdays || []).length / 7);
+    if (t === 'alternate') return n / 2;
+    return n;
+  }
+  function openStock() {
+    var e = ex(), st = S.getState(), rows = '';
+    st.medicines.forEach(function (m) {
+      if ((m.scheduleType || 'daily') === 'prn') return;
+      var rec = e.stock[m.id] || {}, left = rec.left, per = rec.per || 1, pd = perDay(m) * per, info = '';
+      if (left != null && left !== '' && pd > 0) {
+        var days = Math.floor(left / pd);
+        info = '<span class="stock-days' + (days <= 5 ? ' low' : '') + '">فاضل حوالي ' + days + ' يوم' + (days <= 5 ? ' — اطلب علاجك من الصيدلية' : '') + '</span>';
+      }
+      rows += '<div class="tool-row stock-row"><div><strong>' + esc(m.name) + '</strong><br>' + info + '</div>' +
+        '<div class="stock-in"><label>المتبقي<input class="input" type="number" min="0" inputmode="decimal" dir="ltr" data-stock-left="' + esc(m.id) + '" value="' + (left == null ? '' : esc(left)) + '"></label>' +
+        '<label>في الجرعة<input class="input" type="number" min="0.25" step="0.25" inputmode="decimal" dir="ltr" data-stock-per="' + esc(m.id) + '" value="' + esc(per) + '"></label></div></div>';
+    });
+    if (!rows) rows = '<p class="muted small">ضيف أدويتك الأول.</p>';
+    var html = head('المخزون', 'اكتب عدد الحبوب المتبقية وهنحسب بيكفي كام يوم') + '<div class="modal-body">' + backBtn() +
+      '<div class="tool-list">' + rows + '</div><button type="button" class="btn btn-primary btn-block" data-tool="stock-save">حفظ</button>' +
+      '<p class="field-hint">الحساب تقريبي على حسب جدولك (مش بينزل لوحده لما تاخد الجرعة، حدّث الرقم كل فترة). مش بديل لنصيحة الصيدلي.</p></div>';
+    open(html, 'مخزون');
+  }
+
   /* ---------- الأحداث ---------- */
   function val(modal, id) { var el = S.$('#' + id, modal); return el ? el.value.trim() : ''; }
   function handle(tool, el, modal) {
@@ -206,6 +344,16 @@ window.DAWTools = function (S) {
     }
     else if (tool === 'note-del') { e.notes = e.notes.filter(function (n) { return n.id !== id; }); S.save(); openNotes(); }
     else if (tool === 'appts') openAppts();
+    else if (tool === 'qr') openQr();
+    else if (tool === 'stock') openStock();
+    else if (tool === 'stock-save') {
+      S.$$('[data-stock-left]', modal).forEach(function (inp) {
+        var mid = inp.getAttribute('data-stock-left'), perEl = S.$('[data-stock-per="' + mid + '"]', modal), v = inp.value.trim();
+        if (v === '') { delete e.stock[mid]; return; }
+        e.stock[mid] = { left: Math.max(0, Math.min(9999, parseFloat(v) || 0)), per: Math.max(0.25, Math.min(20, parseFloat(perEl && perEl.value) || 1)) };
+      });
+      S.save(); S.toast('المخزون اتحفظ', { type: 'success' }); openStock();
+    }
     else if (tool === 'appt-add') {
       var title = val(modal, 'ap-title'), date = val(modal, 'ap-date');
       if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { S.toast('اكتب اسم الميعاد وتاريخه', { type: 'danger' }); return; }
@@ -219,5 +367,5 @@ window.DAWTools = function (S) {
     }
   }
 
-  return { openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
+  return { qrMatrix: qrMatrix, utf8: utf8, openHub: openHub, hubButtonHtml: hubButtonHtml, ramadanSlot: ramadanSlot };
 };
