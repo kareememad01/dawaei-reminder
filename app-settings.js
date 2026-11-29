@@ -22,7 +22,7 @@ html += '<div class="seg" role="group" aria-label="مدة العرض">' +
 '</div>';
 
 if (!S.getState().medicines.length) {
-body.innerHTML = html + S.emptyState('chartEmpty', 'مفيش بيانات لسه',
+body.innerHTML = html + vitalsSectionHtml() + S.emptyState('chartEmpty', 'مفيش بيانات لسه',
 'لما تبدأ تسجل جرعاتك، هتلاقي هنا نسبة الالتزام والرسم البياني والسجل الكامل.',
 '<button type="button" class="btn btn-primary" data-action="add-medicine">' + S.ICONS.plus + ' أضف دوا</button>');
 return;
@@ -78,7 +78,7 @@ html += '</div>';
 }
 html += '</div>';
 
-body.innerHTML = html + S.prnSectionHtml();
+body.innerHTML = html + vitalsSectionHtml() + S.prnSectionHtml();
 S.hydratePhotos(body);
 S.animateAdherence();
 }
@@ -426,11 +426,116 @@ printEmergencyCard();
 });
 }
 
+var VITAL_TYPES = { bp: 'ضغط الدم', sugar: 'سكر الدم', weight: 'الوزن' };
+
+function vitalLabel(v) {
+if (v.type === 'bp') return v.sys + '/' + v.dia + ' mmHg';
+if (v.type === 'sugar') return v.val + ' mg/dL' + (v.when ? ' — ' + v.when : '');
+return v.val + ' كجم';
+}
+
+function vitalsSorted() {
+var list = (S.getState().vitals || []).slice();
+list.sort(function (a, b) { return a.date === b.date ? (a.createdAt < b.createdAt ? 1 : -1) : (a.date < b.date ? 1 : -1); });
+return list;
+}
+
+function vitalsSparkHtml(type, list) {
+var pts = list.filter(function (v) { return v.type === type; }).slice(0, 14).reverse();
+if (pts.length < 2) return '';
+var vals = pts.map(function (v) { return type === 'bp' ? Number(v.sys) : Number(v.val); });
+var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+var span = Math.max(1, max - min);
+var W = 280, H = 54, step = W / (pts.length - 1);
+var d = vals.map(function (n, i) {
+var x = i * step, y = H - 6 - ((n - min) / span) * (H - 12);
+return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+}).join(' ');
+var color = type === 'bp' ? 'var(--emerald)' : type === 'sugar' ? '#b45309' : '#2563eb';
+return '<svg class="vital-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+'<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function vitalsSectionHtml() {
+var all = vitalsSorted();
+var recent = all.slice(0, 4);
+var rows = recent.map(function (v) {
+return '<div class="vital-row"><span class="vital-type">' + S.escapeHtml(VITAL_TYPES[v.type] || '') + '</span>' +
+'<span class="vital-val">' + S.escapeHtml(vitalLabel(v)) + '</span>' +
+'<span class="vital-date">' + S.fmtFullDate(v.date) + '</span>' +
+'<button type="button" class="icon-btn vital-del" data-action="del-vital" data-vital-id="' + S.escapeHtml(v.id) + '" aria-label="امسح القياس">' + S.ICONS.trash + '</button></div>';
+}).join('');
+return '<div class="card vitals-card"><div class="card-title"><h3>القياسات</h3>' +
+'<button type="button" class="btn btn-ghost btn-sm" data-action="add-vital">' + S.ICONS.plus + ' أضف قياس</button></div>' +
+(all.length ? vitalsSparkHtml('bp', all) + rows +
+'<p class="field-hint">القياسات بتتسجل على جهازك بس، وتنفع تعرضها للدكتور.</p>'
+: '<p class="muted small">لسه مفيش قياسات. سجّل الضغط أو السكر أو الوزن هنا، وهتلاقي الاتجاه قدامك.</p>') +
+'</div>';
+}
+
+function vitalFieldHtml(type, name, label, ph) {
+return '<div class="field"><label for="' + name + '">' + label + '</label>' +
+'<input class="input" id="' + name + '" inputmode="decimal" placeholder="' + S.escapeHtml(ph || '') + '"></div>';
+}
+
+function openVitalsForm() {
+var today = S.todayKey();
+var html = '<div class="modal-head"><div><h2>قياس جديد</h2><p>سجّل القراءة عشان تشوف الاتجاه مع الوقت.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body">' +
+'<div class="seg vital-seg" role="group" aria-label="نوع القياس">' +
+'<button type="button" class="is-active" data-vtype="bp">ضغط</button>' +
+'<button type="button" data-vtype="sugar">سكر</button>' +
+'<button type="button" data-vtype="weight">وزن</button></div>' +
+'<div class="vital-fields" data-vf="bp">' + vitalFieldHtml('bp', 'v-sys', 'الضغط العالي (الانقباضي)', '120') + vitalFieldHtml('bp', 'v-dia', 'الضغط الواطي (الانبساطي)', '80') + '</div>' +
+'<div class="vital-fields" data-vf="sugar" hidden>' + vitalFieldHtml('sugar', 'v-val', 'السكر (mg/dL)', '110') +
+'<div class="field"><label for="v-when">وقت القياس</label><select class="input" id="v-when"><option value="">مش محدد</option><option>قبل الأكل</option><option>بعد الأكل</option><option>صايم</option></select></div></div>' +
+'<div class="vital-fields" data-vf="weight" hidden>' + vitalFieldHtml('weight', 'v-w', 'الوزن (كجم)', '70') + '</div>' +
+'<div class="field"><label for="v-date">التاريخ</label><input class="input" id="v-date" type="date" value="' + today + '"></div>' +
+'<p class="field-hint">الأرقام دي للتوثيق بس. لو القياس غريب أو متكرر، كلّم الدكتور.</p>' +
+'</div>' +
+'<div class="modal-foot"><button type="button" class="btn btn-primary" id="v-save">حفظ القياس</button></div>';
+var modal = S.showModal(html, { label: 'قياس جديد' });
+if (!modal) return;
+var type = 'bp';
+S.$$('.vital-seg button', modal).forEach(function (b) {
+b.addEventListener('click', function () {
+type = b.getAttribute('data-vtype');
+S.$$('.vital-seg button', modal).forEach(function (x) { x.classList.toggle('is-active', x === b); });
+S.$$('.vital-fields', modal).forEach(function (f) { f.hidden = f.getAttribute('data-vf') !== type; });
+});
+});
+var saveBtn = S.$('#v-save', modal);
+if (saveBtn) saveBtn.addEventListener('click', function () {
+function val(id) { var el = S.$('#' + id, modal); return el ? el.value.trim() : ''; }
+var rec = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: type, date: val('v-date') || today, createdAt: new Date().toISOString() };
+if (type === 'bp') {
+rec.sys = Number(val('v-sys')); rec.dia = Number(val('v-dia'));
+if (!rec.sys || !rec.dia) { S.toast('اكتب الضغط العالي والواطي', { type: 'danger' }); return; }
+} else if (type === 'sugar') {
+rec.val = Number(val('v-val')); rec.when = val('v-when');
+if (!rec.val) { S.toast('اكتب قراءة السكر', { type: 'danger' }); return; }
+} else {
+rec.val = Number(val('v-w'));
+if (!rec.val) { S.toast('اكتب الوزن', { type: 'danger' }); return; }
+}
+var st = S.getState();
+if (!Array.isArray(st.vitals)) st.vitals = [];
+st.vitals.unshift(rec);
+S.save();
+S.closeModal();
+renderHistory();
+S.toast('القياس اتسجل', { type: 'success' });
+});
+}
+
   return {
     chartHtml: chartHtml,
     loadNotified: loadNotified,
     renderHistory: renderHistory,
     openEmergencyCard: openEmergencyCard,
+    openVitalsForm: openVitalsForm,
+    vitalsSectionHtml: vitalsSectionHtml,
     renderSettings: renderSettings,
     saveNotified: saveNotified,
     settingSwitch: settingSwitch,
