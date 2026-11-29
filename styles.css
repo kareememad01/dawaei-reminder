@@ -1368,3 +1368,9 @@ html[data-contrast="high"] .tool-tile, html[data-contrast="high"] .tool-row { bo
 html[data-contrast="high"] .tool-tile span { color: var(--text); }
 [data-theme="dark"] { --danger: #F28B82; --danger-tint: rgba(242, 139, 130, .16); }
 .stock-days.low { color: var(--danger); }
+/* v1.6.3 credit line, readable in every theme */
+.credit { color: var(--emerald); background: var(--emerald-tint); border: 1px solid var(--line-strong); }
+[data-theme="dark"] .credit { color: #7FE3BC; background: rgba(28,156,118,.22); border-color: rgba(127,227,188,.45); }
+html[data-contrast="high"] .credit { color: var(--text); border: 2px solid var(--text); background: transparent; }
+.onboarding-credit { color: var(--text) !important; font-weight: 700; font-size: .92rem !important; margin-top: 14px !important; }
+[data-theme="dark"] .onboarding-credit { color: #7FE3BC !important; }
