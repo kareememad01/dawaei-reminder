@@ -47,7 +47,7 @@ window.DAWTools = function (S) {
       TOOLS.concat(MORE ? MORE.tiles : []).map(function (t) {
         return '<button type="button" class="tool-tile" data-tool="' + t[0] + '"><strong>' + t[1] + '</strong><span>' + t[2] + '</span></button>';
       }).join('') + '</div></div>';
-    open(html, 'أدوات');
+    var hm = open(html, 'أدوات'); if (MORE && MORE.decorateHub) MORE.decorateHub(hm);
   }
   function hubButtonHtml() {
     return '<button type="button" class="btn btn-ghost btn-block" data-action="open-tools">' + S.ICONS.sparkle + ' افتح الأدوات المفيدة</button>' +
