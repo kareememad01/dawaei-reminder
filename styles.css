@@ -413,6 +413,8 @@ a { color: var(--emerald); }
   color: var(--emerald);
 }
 .form-icon svg { width: 21px; height: 21px; }
+.form-icon.med-photo { background-color: var(--line); background-size: cover; background-position: center; }
+.form-icon.med-photo.has-photo { background-color: var(--emerald-tint); }
 .dose-name { flex: 1; min-width: 0; }
 .dose-name strong { display: block; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dose-name span { font-size: .82rem; color: var(--muted); }
