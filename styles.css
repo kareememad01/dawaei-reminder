@@ -1350,3 +1350,11 @@ html[data-elderly="on"] .dose-actions .btn { flex: 1 1 46%; }
 .big-time{font-size:2.6rem;font-weight:800}.big-alert h2{margin:0;font-size:1.6rem}
 .big-btn{min-height:72px;font-size:1.5rem;font-weight:800;border:0;border-radius:18px;cursor:pointer;font-family:inherit}.big-btn.ok{background:#1b8a5a;color:#fff}.big-btn.no{background:#fde2df;color:#8a1c12}.big-later{background:none;border:0;font:inherit;text-decoration:underline;padding:10px;cursor:pointer;color:inherit}
 html[data-contrast="high"]{--muted:#222;--line:#000;--line-strong:#000}html[data-contrast="high"] body{color:#000}html[data-contrast="high"] .btn,html[data-contrast="high"] .card{border:2px solid #000!important}html[data-contrast="high"][data-theme="dark"] body{color:#fff}
+.em-call{display:flex;align-items:center;gap:8px;justify-content:flex-start}.em-call .em-name{flex:1;text-align:right}.em-num{direction:ltr;font-weight:700;letter-spacing:.02em}.em-note{margin:-2px 4px 4px}
+.aid-hero{border:1px solid color-mix(in srgb,var(--danger,#c0392b) 40%,transparent);border-radius:14px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.aid-fig{background:#f4f7fb;border-radius:14px;padding:6px;margin:8px 0;text-align:center}.aid-fig svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto}
+.aid-steps{padding:0 22px 0 0;margin:8px 0;display:flex;flex-direction:column;gap:8px;line-height:1.7}.aid-steps li{padding-inline-start:2px}
+.aid-call{border-radius:12px;background:color-mix(in srgb,var(--danger,#c0392b) 12%,transparent);padding:10px;margin:8px 0;line-height:1.7}
+.aid-dont{border-radius:12px;background:#fff4e5;color:#7a4a00;padding:10px;margin:8px 0;line-height:1.7}.aid-dont ul{margin:4px 22px 0 0;padding:0}
+.aid-src{font-size:.78rem;color:var(--muted);margin-top:10px;line-height:1.7;word-break:break-all}
+.aid-tile-ic{width:34px;height:34px}.aid-tile-ic svg{width:100%;height:100%}.tool-tile.aid-t{flex-direction:row;align-items:center;gap:10px;min-height:64px}.tool-tile.aid-t strong{font-size:.95rem}
