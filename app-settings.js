@@ -237,6 +237,17 @@ html += '<div class="settings-group"><h2>مشاركة</h2><div class="card">' +
 '<a class="btn btn-ghost btn-block" href="https://wa.me/?text=' + encodeURIComponent(waSchedule) + '" target="_blank" rel="noopener">' + S.ICONS.whatsapp + ' ابعت جدول الأدوية على واتساب</a>' +
 '<p class="field-hint">بيفتح واتساب برسالة جاهزة، وانت تختار الشخص. التطبيق نفسه مش بيبعت حاجة ولا بيكلم أي سيرفر.</p></div></div>';
 
+html += '<div class="settings-group"><h2>قفل بكود</h2><div class="card">' +
+(pinSet()
+? '<div class="stack">' +
+'<button type="button" class="btn btn-primary btn-block" data-action="lock-now">' + S.ICONS.shield + ' اقفل دلوقتي</button>' +
+'<button type="button" class="btn btn-ghost btn-block" data-action="set-pin">غيّر الكود</button>' +
+'<button type="button" class="btn btn-danger-ghost btn-block" data-action="remove-pin">شيل القفل</button>' +
+'</div><p class="field-hint">التطبيق بيتقفل لما تفتحه من جديد. لو نسيت الكود مفيش استرجاع — البيانات على جهازك بس، فخلي عندك نسخة احتياطية.</p>'
+: '<button type="button" class="btn btn-primary btn-block" data-action="set-pin">' + S.ICONS.shield + ' فعّل قفل بكود</button>' +
+'<p class="field-hint">4 أرقام تحمي أدويتك لو حد فتح الموبايل. الكود بيتحفظ مشفّر على جهازك، ومفيش سيرفر يرجّعه لو نسيته.</p>') +
+'</div></div>';
+
 html += '<div class="settings-group"><h2>منطقة الخطر</h2><div class="card">' +
 '<button type="button" class="btn btn-danger-ghost btn-block" data-action="delete-all">' + S.ICONS.trash + ' حذف كل البيانات</button>' +
 '</div></div>';
@@ -529,11 +540,203 @@ S.toast('القياس اتسجل', { type: 'success' });
 });
 }
 
+var LOCK_SESSION_KEY = 'dawaei_unlocked';
+
+function pinHash(pin) {
+var text = 'dawaei-lock|' + pin;
+if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+try {
+var data = new TextEncoder().encode(text);
+return window.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('00' + b.toString(16)).slice(-2); }).join('');
+});
+} catch (e) { /* fall through */ }
+}
+var h = 5381;
+for (var i = 0; i < text.length; i++) { h = ((h << 5) + h + text.charCodeAt(i)) >>> 0; }
+return Promise.resolve('fnv:' + h.toString(16));
+}
+
+function pinSet() { var st = S.getState().security || {}; return !!st.pinHash; }
+
+function lockScreenHtml() {
+return '<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="التطبيق مقفول">' +
+'<div class="lock-inner">' +
+'<div class="lock-icon" aria-hidden="true">' + S.ICONS.shield + '</div>' +
+'<h2>دوائي مقفول</h2>' +
+'<p class="lock-sub">اكتب الكود بتاعك عشان تفتح</p>' +
+'<div class="lock-dots" id="lockDots" aria-live="polite"><i></i><i></i><i></i><i></i></div>' +
+'<p class="lock-error" id="lockError" role="alert"></p>' +
+'<div class="lock-pad" id="lockPad">' +
+[1,2,3,4,5,6,7,8,9].map(function (n) { return '<button type="button" class="lock-key" data-lock-key="' + n + '">' + n + '</button>'; }).join('') +
+'<button type="button" class="lock-key lock-key-ghost" data-lock-key="back" aria-label="امسح رقم">⌫</button>' +
+'<button type="button" class="lock-key" data-lock-key="0">0</button>' +
+'<button type="button" class="lock-key lock-key-ghost" data-lock-key="clear" aria-label="امسح الكل">C</button>' +
+'</div>' +
+'</div></div>';
+}
+
+function mountLockScreen() {
+if (document.getElementById('lockScreen')) return;
+var wrap = document.createElement('div');
+wrap.innerHTML = lockScreenHtml();
+document.body.appendChild(wrap.firstElementChild);
+document.body.style.overflow = 'hidden';
+var entered = '';
+var dots = S.$('#lockDots');
+var errEl = S.$('#lockError');
+var pad = S.$('#lockPad');
+function paint() {
+S.$$('i', dots).forEach(function (d, i) { d.classList.toggle('on', i < entered.length); });
+}
+function fail(msg) {
+errEl.textContent = msg;
+dots.classList.remove('shake');
+void dots.offsetWidth;
+dots.classList.add('shake');
+entered = '';
+paint();
+}
+function attempt() {
+var sec = S.getState().security || {};
+pinHash(entered).then(function (h) {
+if (h === sec.pinHash) {
+try { sessionStorage.setItem(LOCK_SESSION_KEY, '1'); } catch (e) {}
+var el = document.getElementById('lockScreen');
+if (el) el.remove();
+document.body.style.overflow = '';
+S.toast('اتفتح', { type: 'success' });
+} else {
+var st = S.getState();
+st.security = st.security || {};
+st.security.fails = (st.security.fails || 0) + 1;
+if (st.security.fails >= 5) {
+st.security.lockUntil = Date.now() + 30000;
+st.security.fails = 0;
+S.save();
+fail('جرّبت كتير. استنى 30 ثانية.');
+} else {
+S.save();
+fail('الكود غلط — جرّب تاني (' + (5 - st.security.fails) + ' محاولات فاضلة)');
+}
+}
+});
+}
+pad.addEventListener('click', function (e) {
+var b = e.target.closest ? e.target.closest('[data-lock-key]') : null;
+if (!b) return;
+var k = b.getAttribute('data-lock-key');
+var sec = S.getState().security || {};
+if (sec.lockUntil && Date.now() < sec.lockUntil) {
+errEl.textContent = 'استنى ' + Math.ceil((sec.lockUntil - Date.now()) / 1000) + ' ثانية';
+return;
+}
+if (k === 'back') { entered = entered.slice(0, -1); paint(); return; }
+if (k === 'clear') { entered = ''; paint(); errEl.textContent = ''; return; }
+if (entered.length >= 4) return;
+entered += k;
+paint();
+if (entered.length === 4) setTimeout(attempt, 120);
+});
+paint();
+}
+
+function maybeLock() {
+if (!pinSet()) return false;
+var unlocked = null;
+try { unlocked = sessionStorage.getItem(LOCK_SESSION_KEY); } catch (e) { unlocked = null; }
+if (unlocked === '1') return false;
+mountLockScreen();
+return true;
+}
+
+function lockNow() {
+if (!pinSet()) { S.toast('مفيش كود متظبط', { type: 'danger' }); return; }
+try { sessionStorage.removeItem(LOCK_SESSION_KEY); } catch (e) {}
+mountLockScreen();
+}
+
+function openPinSetup() {
+var changing = pinSet();
+var html = '<div class="modal-head"><div><h2>' + (changing ? 'غيّر الكود' : 'فعّل قفل بكود') + '</h2><p>4 أرقام تحمي أدويتك لو حد فتح الموبايل.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body">' +
+'<div class="field"><label for="pin-a">الكود الجديد (4 أرقام)</label><input class="input" id="pin-a" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>' +
+'<div class="field"><label for="pin-b">أكد الكود</label><input class="input" id="pin-b" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>' +
+(changing ? '<div class="field"><label for="pin-old">الكود الحالي</label><input class="input" id="pin-old" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></div>' : '') +
+'<p class="field-hint">مهم: لو نسيت الكود مفيش طريقة نرجّعه — البيانات محفوظة على جهازك بس. اعمل نسخة احتياطية من الإعدادات قبل ما تظبطه.</p>' +
+'</div>' +
+'<div class="modal-foot"><button type="button" class="btn btn-primary" id="pin-save">حفظ الكود</button></div>';
+var modal = S.showModal(html, { label: 'قفل بكود' });
+if (!modal) return;
+var saveBtn = S.$('#pin-save', modal);
+if (!saveBtn) return;
+saveBtn.addEventListener('click', function () {
+function val(id) { var el = S.$('#' + id, modal); return el ? el.value.replace(/\D/g, '') : ''; }
+var a = val('pin-a'), b = val('pin-b');
+if (!/^\d{4}$/.test(a)) { S.toast('الكود لازم 4 أرقام', { type: 'danger' }); return; }
+if (a !== b) { S.toast('الكودين مش زي بعض', { type: 'danger' }); return; }
+var go = function () {
+pinHash(a).then(function (h) {
+var st = S.getState();
+st.security = st.security || {};
+st.security.pinHash = h;
+st.security.fails = 0;
+st.security.lockUntil = 0;
+S.save();
+try { sessionStorage.setItem(LOCK_SESSION_KEY, '1'); } catch (e) {}
+S.closeModal();
+renderSettings();
+S.toast(changing ? 'الكود اتغير' : 'القفل اتفعّل', { type: 'success' });
+});
+};
+if (changing) {
+var old = val('pin-old');
+var sec = S.getState().security || {};
+pinHash(old).then(function (h) {
+if (h !== sec.pinHash) { S.toast('الكود الحالي غلط', { type: 'danger' }); return; }
+go();
+});
+} else { go(); }
+});
+}
+
+function removePin() {
+var html = '<div class="modal-head"><div><h2>شيل القفل؟</h2><p>هيفضل مفتوح لأي حد يفتح الموبايل.</p></div>' +
+'<button type="button" class="modal-close" data-close-modal aria-label="اقفل">✕</button></div>' +
+'<div class="modal-body"><div class="field"><label for="pin-now">اكتب الكود الحالي</label><input class="input" id="pin-now" type="password" inputmode="numeric" maxlength="4"></div></div>' +
+'<div class="modal-foot"><button type="button" class="btn btn-danger-ghost" id="pin-off">شيل القفل</button></div>';
+var modal = S.showModal(html, { label: 'شيل القفل' });
+if (!modal) return;
+var btn = S.$('#pin-off', modal);
+if (!btn) return;
+btn.addEventListener('click', function () {
+var el = S.$('#pin-now', modal);
+var code = el ? el.value.replace(/\D/g, '') : '';
+var sec = S.getState().security || {};
+pinHash(code).then(function (h) {
+if (h !== sec.pinHash) { S.toast('الكود غلط', { type: 'danger' }); return; }
+var st = S.getState();
+st.security = { pinHash: null, fails: 0, lockUntil: 0 };
+S.save();
+try { sessionStorage.removeItem(LOCK_SESSION_KEY); } catch (e) {}
+S.closeModal();
+renderSettings();
+S.toast('القفل اتشال', { type: 'success' });
+});
+});
+}
+
   return {
     chartHtml: chartHtml,
     loadNotified: loadNotified,
     renderHistory: renderHistory,
+    lockNow: lockNow,
+    maybeLock: maybeLock,
     openEmergencyCard: openEmergencyCard,
+    openPinSetup: openPinSetup,
+    removePin: removePin,
+    pinSet: pinSet,
     openVitalsForm: openVitalsForm,
     vitalsSectionHtml: vitalsSectionHtml,
     renderSettings: renderSettings,
