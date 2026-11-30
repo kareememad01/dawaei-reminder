@@ -87,3 +87,36 @@ html[data-focus] :focus-visible { outline: 3px solid var(--gold); outline-offset
 }
 .tool-row.pro-row span { opacity: 1; font-size: inherit; } .tool-row.pro-row small { opacity: 1; color: var(--text); font-size: .78rem; }
 html[data-contrast="high"] .badge-muted { background: transparent; color: var(--text); border: 1px solid var(--text); }
+
+/* v1.12.0: مبدّل الأشخاص */
+.prof-badge{display:none!important}
+.prof-bar{padding:8px 16px 0;max-width:720px;margin:0 auto}
+.prof-pill{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--emerald) 45%,transparent);background:var(--card);color:var(--text);font:inherit;cursor:pointer;text-align:start;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.prof-pill:active{transform:scale(.99)}
+.prof-pill:focus-visible{outline:3px solid var(--emerald);outline-offset:2px}
+.pp-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--emerald) 16%,transparent);color:var(--emerald);flex:none}
+.pp-txt{display:flex;flex-direction:column;line-height:1.25;flex:1;min-width:0}
+.pp-txt small{font-size:.72rem;color:var(--muted,#5a6b63)}
+.pp-txt strong{font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-act{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:.9rem;color:var(--emerald);flex:none}
+.ps-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center}
+.ps-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.ps-sheet{position:relative;width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);color:var(--text);border-radius:24px 24px 0 0;padding:10px 20px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.3);animation:psUp .22s ease both}
+@keyframes psUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ps-sheet{animation:none}}
+.ps-grab{width:44px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 25%,transparent);margin:4px auto 12px}
+.ps-sheet h2{margin:0 0 4px;font-size:1.3rem}
+.ps-sub{margin:0 0 14px;color:var(--muted,#5a6b63);font-size:.95rem}
+.ps-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.ps-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--text) 14%,transparent);background:transparent;color:inherit;font:inherit;cursor:pointer;text-align:start}
+.ps-row.on{border-color:var(--emerald);background:color-mix(in srgb,var(--emerald) 12%,transparent)}
+.ps-row:focus-visible{outline:3px solid var(--emerald);outline-offset:2px}
+.ps-av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--emerald);color:#fff;font-weight:800;flex:none}
+.ps-name{flex:1;font-size:1.1rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-tick{color:var(--emerald);display:grid;place-items:center;width:24px}
+.ps-add label{display:block;font-weight:700;margin-bottom:8px}
+.ps-add-row{display:flex;gap:8px}
+.ps-add-row .input{flex:1;min-width:0;font-size:1.05rem}
+.ps-add-btn{display:inline-flex;align-items:center;gap:6px;flex:none}
+.ps-bad{outline:2px solid #c0392b}
+.ps-close{width:100%;margin-top:14px}

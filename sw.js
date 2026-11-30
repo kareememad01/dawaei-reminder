@@ -1,5 +1,5 @@
 /* دوائي — service worker: offline app shell (v1.3.0) */
-var CACHE_NAME = 'dawaei-v1.11.1';
+var CACHE_NAME = 'dawaei-v1.12.0';
 var ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ var ASSETS = [
   './app-extra.js',
   './app-settings.js',
   './app-tools.js',
+  './app-switcher.js',
   './app-more.js',
   './app-aid.js',
   './app-pro.js',
@@ -109,7 +110,9 @@ var PUSH_SERVER = 'https://dawaei-push.kareememad12007925.workers.dev';
 self.addEventListener('push', function (event) {
   event.waitUntil((async function () {
     var items = [];
+    try { if (event.data) { var pj = event.data.json(); if (pj && pj.items && pj.items.length) items = pj.items; } } catch (e0) {}
     try {
+      if (items.length) throw 0;
       var sub = await self.registration.pushManager.getSubscription();
       if (sub) {
         var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint));
